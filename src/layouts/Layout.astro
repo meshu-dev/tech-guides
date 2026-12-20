@@ -1,0 +1,33 @@
+---
+type Props = { title: string; description?: string }
+const { title, description } = Astro.props
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    {description && <meta name="description" content={description} />}
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>
+      <a href="/">Tech Guides</a>
+    </header>
+    <main><slot /></main>
+    <style is:global>
+      body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1rem; line-height: 1.6; }
+      header { margin-bottom: 2rem; font-weight: 600; }
+      header a { color: inherit; text-decoration: none; }
+      pre { overflow-x: auto; padding: 1rem; background: #f4f4f5; border-radius: 0.5rem; }
+      img { max-width: 100%; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #111; color: #eee; }
+        pre { background: #1f1f23; }
+        a { color: #8ab4ff; }
+      }
+    </style>
+  </body>
+</html>

@@ -41,3 +41,24 @@ All commands are run from the root of the project, from a terminal:
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+
+## Notion blog
+
+Posts come from a Notion database at build time, and the site is built as static HTML.
+
+1. Create an integration at https://www.notion.so/profile/integrations and copy its token.
+2. In the blog database, open `...` → **Connections** and add the integration.
+3. Copy `.env.example` to `.env` and fill in `NOTION_TOKEN` and `NOTION_DATABASE_ID` (the 32-character ID in the database URL).
+4. `npm run build` writes the site to `dist/`. `npm run dev` fetches live from Notion on each request.
+
+Database properties (names are not case sensitive):
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| Name (any title property) | Title | Post title |
+| Published | Checkbox | Only ticked posts are built |
+| Slug | Text | Optional; defaults to the title as a slug |
+| Date | Date | Optional; newest first |
+| Summary | Text | Optional; shown on the home page |
+
+`NOTION_BASE_URL` is only for pointing tests at a fake Notion API.
