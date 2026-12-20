@@ -1,6 +1,5 @@
 import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
-import { NotionToMarkdown } from 'notion-to-md'
 import { marked } from 'marked'
 import type { Post, Property } from './types'
 
@@ -72,9 +71,18 @@ export async function getPosts(): Promise<Post[]> {
   return pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
 }
 
-/** The post's Notion blocks as HTML. */
+/** The post's content as markdown, straight from Notion's API. */
+export async function getPostMarkdown(id: string): Promise<string> {
+  const page = await client().pages.retrieveMarkdown({ page_id: id })
+  if (page.truncated) console.warn(`Notion truncated the markdown for page ${id}`)
+  return page.markdown
+}
+
+// Notion tags with nothing to show; browsers would treat them as unclosed elements
+const emptyTags = /<(empty-block|table_of_contents)\b[^>]*\/>/g
+
+/** The post's content as HTML. */
 export async function getPostHtml(id: string): Promise<string> {
-  const n2m = new NotionToMarkdown({ notionClient: client() })
-  const blocks = await n2m.pageToMarkdown(id)
-  return marked.parse(n2m.toMarkdownString(blocks).parent ?? '', { async: false })
+  const markdown = (await getPostMarkdown(id)).replace(emptyTags, '')
+  return marked.parse(markdown, { async: false })
 }

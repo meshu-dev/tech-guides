@@ -16,7 +16,6 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "marked": "^18.4.2",
-    "notion-to-md": "^3.1.10",
     "tailwindcss": "^4.3.5"
   }
 }
