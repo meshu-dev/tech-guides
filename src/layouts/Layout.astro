@@ -1,8 +1,19 @@
 ---
 import '../styles/global.css'
+import Sidebar from '../components/Sidebar.astro'
+import { getPosts } from '../lib/notion'
 
 type Props = { title: string; description?: string }
 const { title, description } = Astro.props
+
+const posts = await getPosts()
+const counts = new Map<string, number>()
+for (const post of posts) counts.set(post.category, (counts.get(post.category) ?? 0) + 1)
+
+const categories = [
+  { name: 'All', count: posts.length },
+  ...[...counts].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }))
+]
 ---
 
 <html lang="en">
@@ -12,12 +23,20 @@ const { title, description } = Astro.props
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     {description && <meta name="description" content={description} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap"
+    />
     <title>{title}</title>
   </head>
-  <body class="mx-auto max-w-2xl bg-white p-4 font-sans leading-relaxed text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-    <header class="mb-8 font-semibold">
-      <a href="/" class="no-underline">Tech Guides</a>
-    </header>
-    <main><slot /></main>
+  <body class="bg-bg px-4 font-sans text-base leading-relaxed text-ink antialiased">
+    <div class="mx-auto grid min-h-screen max-w-280 gap-x-14 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <Sidebar categories={categories} />
+      <main class="min-w-0 pt-2 pb-20 md:pt-7">
+        <slot />
+      </main>
+    </div>
   </body>
 </html>

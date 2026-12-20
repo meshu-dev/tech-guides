@@ -1,1 +1,41 @@
 @import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-mint: var(--mint);
+  --color-code: var(--code);
+}
+
+/* Cool paper with a cobalt highlight; follows the visitor's light or dark setting */
+:root {
+  --bg: #eceff2;
+  --panel: #dfe5ea;
+  --ink: #1c1633;
+  --muted: #62597f;
+  --rule: #c3ccd5;
+  --accent: #1d4ed8;
+  --mint: #0b7a62;
+  --code: #1c1633;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11181f;
+    --panel: #1a242d;
+    --ink: #ece8f8;
+    --muted: #a59fc0;
+    --rule: #2a3641;
+    --accent: #7aa2ff;
+    --mint: #6ee7c8;
+    --code: #0f0b1f;
+    color-scheme: dark;
+  }
+}

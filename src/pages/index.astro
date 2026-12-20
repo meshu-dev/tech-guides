@@ -1,20 +1,103 @@
 ---
 import Layout from '../layouts/Layout.astro'
 import { getPosts } from '../lib/notion'
+import { formatDate } from '../lib/format'
 
 const posts = await getPosts()
 ---
 
-<Layout title="Tech Guides">
-  <h1 class="mb-4 text-3xl font-bold">Tech Guides</h1>
-  {posts.length === 0 && <p>No posts yet.</p>}
-  <ul class="space-y-4">
-    {posts.map((post) => (
-      <li>
-        <a href={`/blog/${post.slug}/`} class="text-blue-600 hover:underline dark:text-blue-400">{post.title}</a>
-        {post.date && <time datetime={post.date} class="text-sm text-zinc-500"> · {post.date}</time>}
-        {post.summary && <p class="text-zinc-600 dark:text-zinc-400">{post.summary}</p>}
-      </li>
-    ))}
-  </ul>
+<Layout title="Tech Guides" description="Setup guides for machines, servers and tools.">
+  <div class="mb-2 flex items-baseline justify-between border-b border-rule pb-3">
+    <h1 id="list-title" class="text-2xl font-semibold tracking-tight">All guides</h1>
+    <span id="count" class="font-mono text-[13px] text-muted">{posts.length}</span>
+  </div>
+
+  <!-- The category chip only shows in the All list, where it is the one thing that tells the guides apart -->
+  <div id="list" data-category="All" class="[&:not([data-category=All])_[data-chip]]:hidden">
+    {
+      posts.map((post) => (
+        <a
+          href={`/blog/${post.slug}/`}
+          data-item
+          data-title={post.title.toLowerCase()}
+          data-category={post.category}
+          class="-mx-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 gap-y-1 rounded-lg px-2.5 py-3 hover:bg-panel max-sm:grid-cols-1"
+        >
+          <span data-title-text class="text-[1.05rem] font-semibold">{post.title}</span>
+          <span class="flex items-center gap-3 font-mono text-[13px] text-muted tabular-nums">
+            <em
+              data-chip
+              class="min-w-[4.6rem] rounded border border-rule bg-panel px-2 py-px text-center font-medium not-italic text-ink"
+            >
+              {post.category}
+            </em>
+            <time datetime={post.date ?? undefined} class="min-w-[6.4rem] text-right max-sm:min-w-0 max-sm:text-left">
+              {post.date && formatDate(post.date)}
+            </time>
+          </span>
+        </a>
+      ))
+    }
+  </div>
+
+  <p id="empty" hidden class="py-8 text-muted">No guide matches that search. Clear it or pick another category.</p>
 </Layout>
+
+<script>
+  const list = document.getElementById('list')!
+  const title = document.getElementById('list-title')!
+  const count = document.getElementById('count')!
+  const empty = document.getElementById('empty')!
+  const input = document.getElementById('q') as HTMLInputElement
+  const items = [...document.querySelectorAll<HTMLElement>('[data-item]')]
+  const links = [...document.querySelectorAll<HTMLElement>('[data-category]')].filter((el) => el.tagName === 'A' && el.closest('nav'))
+  const names = new Set(links.map((link) => link.dataset.category))
+
+  // The category lives in the address (#Dev) so a filtered list can be bookmarked; the search can arrive as ?q=
+  const currentCategory = () => {
+    const name = decodeURIComponent(location.hash.slice(1))
+    return names.has(name) ? name : 'All'
+  }
+
+  function render() {
+    const category = currentCategory()
+    const term = input.value.trim().toLowerCase()
+    let shown = 0
+
+    for (const item of items) {
+      const matches =
+        (category === 'All' || item.dataset.category === category) && (item.dataset.title ?? '').includes(term)
+      item.hidden = !matches
+      if (matches) shown++
+
+      // Mark the part of the title that matches the search
+      const text = item.querySelector<HTMLElement>('[data-title-text]')!
+      const raw = (text.dataset.raw ??= text.textContent ?? '')
+      const at = term ? raw.toLowerCase().indexOf(term) : -1
+      text.replaceChildren(
+        ...(at < 0
+          ? [raw]
+          : [
+              raw.slice(0, at),
+              Object.assign(document.createElement('mark'), {
+                className: 'rounded-xs bg-accent/25 text-inherit',
+                textContent: raw.slice(at, at + term.length)
+              }),
+              raw.slice(at + term.length)
+            ])
+      )
+    }
+
+    list.dataset.category = category
+    title.textContent = category === 'All' ? 'All guides' : `${category} guides`
+    count.textContent = String(shown)
+    empty.hidden = shown > 0
+    for (const link of links) link.setAttribute('aria-current', String(link.dataset.category === category))
+  }
+
+  input.value = new URLSearchParams(location.search).get('q') ?? ''
+  input.addEventListener('input', render)
+  input.form?.addEventListener('submit', (event) => event.preventDefault())
+  addEventListener('hashchange', render)
+  render()
+</script>

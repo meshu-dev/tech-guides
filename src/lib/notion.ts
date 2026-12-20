@@ -39,13 +39,25 @@ function toPost(page: PageObjectResponse): Post {
     title,
     slug,
     date: find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10),
+    category: find('category', 'select')?.select?.name ?? 'Misc',
     summary: plain(find('summary', 'rich_text')?.rich_text ?? []),
     url: page.url
   }
 }
 
-/** Published posts, newest first. If the database has a "Published" checkbox only ticked posts are built, otherwise every page is. */
-export async function getPosts(): Promise<Post[]> {
+let cached: Promise<Post[]> | undefined
+
+/**
+ * Published posts, newest first. Every page of the site asks for the list (the sidebar shows category counts), so a
+ * build fetches it once. The dev server fetches it each time so edits in Notion show up on reload.
+ */
+export function getPosts(): Promise<Post[]> {
+  if (import.meta.env.DEV) return fetchPosts()
+  return (cached ??= fetchPosts())
+}
+
+/** If the database has a "Published" checkbox only ticked posts are returned, otherwise every page is. */
+async function fetchPosts(): Promise<Post[]> {
   const notion = client()
 
   // Notion databases hold their rows in a "data source"; use the first one
@@ -81,8 +93,8 @@ export async function getPostMarkdown(id: string): Promise<string> {
 // Notion tags with nothing to show; browsers would treat them as unclosed elements
 const emptyTags = /<(empty-block|table_of_contents)\b[^>]*\/>/g
 
-/** The post's content as HTML. */
+/** The post's content as HTML. The page title is the h1, so headings inside the content start at h2. */
 export async function getPostHtml(id: string): Promise<string> {
   const markdown = (await getPostMarkdown(id)).replace(emptyTags, '')
-  return marked.parse(markdown, { async: false })
+  return marked.parse(markdown, { async: false }).replace(/<(\/?)h([1-5])\b/g, (_, slash, level) => `<${slash}h${Number(level) + 1}`)
 }

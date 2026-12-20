@@ -5,6 +5,7 @@ export type Post = {
   title: string
   slug: string
   date: string | null
+  category: string
   summary: string
   url: string
 }
