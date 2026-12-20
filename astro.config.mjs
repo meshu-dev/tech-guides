@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config'
+import svelte from '@astrojs/svelte'
 import tailwindcss from '@tailwindcss/vite'
 
 // Lerd runs the dev server with HOST (the address its nginx proxies to),
@@ -8,6 +9,8 @@ const { HOST, PORT, ALLOWED_HOSTS } = process.env
 
 // https://astro.build/config
 export default defineConfig({
+  integrations: [svelte()],
+
   vite: {
     plugins: [tailwindcss()]
   },
