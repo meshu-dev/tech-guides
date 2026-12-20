@@ -12,9 +12,11 @@ const html = await getPostHtml(post.id)
 ---
 
 <Layout title={post.title} description={post.summary}>
-  <article>
-    <h1>{post.title}</h1>
-    {post.date && <time datetime={post.date}>{post.date}</time>}
+  <article
+    class="space-y-4 [&_a]:text-blue-600 [&_a]:underline dark:[&_a]:text-blue-400 [&_blockquote]:border-l-4 [&_blockquote]:border-zinc-300 [&_blockquote]:pl-4 [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 dark:[&_code]:bg-zinc-800 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:wrap-anywhere [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-zinc-100 [&_pre]:p-4 dark:[&_pre]:bg-zinc-900 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:list-disc [&_ul]:pl-6"
+  >
+    <h1 class="text-3xl font-bold">{post.title}</h1>
+    {post.date && <time datetime={post.date} class="block text-sm text-zinc-500">{post.date}</time>}
     <Fragment set:html={html} />
   </article>
 </Layout>
