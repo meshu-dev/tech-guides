@@ -29,6 +29,13 @@ const categories = [
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap"
     />
+    <!-- Applies a saved theme before the page paints, so there is no flash of the wrong one -->
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
     <title>{title}</title>
   </head>
   <body class="bg-bg px-4 font-sans text-base leading-relaxed text-ink antialiased">

@@ -13,7 +13,10 @@
   --color-code: var(--code);
 }
 
-/* Cool paper with a cobalt highlight; follows the visitor's light or dark setting */
+/*
+ * Cool paper with a cobalt highlight. The theme follows the visitor's system setting until they use the toggle,
+ * which sets data-theme on <html> and overrides it either way.
+ */
 :root {
   --bg: #eceff2;
   --panel: #dfe5ea;
@@ -27,7 +30,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #11181f;
     --panel: #1a242d;
     --ink: #ece8f8;
@@ -38,4 +41,16 @@
     --code: #0f0b1f;
     color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #11181f;
+  --panel: #1a242d;
+  --ink: #ece8f8;
+  --muted: #a59fc0;
+  --rule: #2a3641;
+  --accent: #7aa2ff;
+  --mint: #6ee7c8;
+  --code: #0f0b1f;
+  color-scheme: dark;
 }
