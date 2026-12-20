@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797807868623,
+      "tag": "0000_illegal_lorna_dane",
+      "breakpoints": true
+    }
+  ]
+}

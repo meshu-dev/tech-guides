@@ -13,6 +13,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 
+# SQLite database files
+data/
+
 # environment variables
 .env
 .env.production
