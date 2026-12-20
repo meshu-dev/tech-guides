@@ -2,17 +2,7 @@ import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { NotionToMarkdown } from 'notion-to-md'
 import { marked } from 'marked'
-
-export type Post = {
-  id: string
-  title: string
-  slug: string
-  date: string | null
-  summary: string
-  url: string
-}
-
-type Property = PageObjectResponse['properties'][string]
+import type { Post, Property } from './types'
 
 const token = import.meta.env.NOTION_TOKEN
 // Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
