@@ -1,7 +1,30 @@
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { sql } from 'drizzle-orm'
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-// An example table to build from: replace it, or add tables beside it, then run `npm run db:generate`
-export const settings = sqliteTable('settings', {
-  key: text('key').primaryKey(),
-  value: text('value').notNull()
-})
+/** A guide stored from its Notion page */
+export const posts = sqliteTable(
+  'posts',
+  {
+    /** The Notion page ID */
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    category: text('category').notNull().default('Misc'),
+    /** The guide's date as YYYY-MM-DD */
+    date: text('date'),
+    summary: text('summary').notNull().default(''),
+    /** The page's address in Notion */
+    url: text('url').notNull(),
+    /** The page's content as markdown, from Notion. Empty until the content has been fetched. */
+    content: text('content'),
+    /** When the page was last edited in Notion, used to tell whether the stored copy is out of date */
+    notionEditedAt: text('notion_edited_at'),
+    syncedAt: integer('synced_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [index('posts_date_idx').on(table.date)]
+)
+
+export type PostRow = typeof posts.$inferSelect
+export type NewPostRow = typeof posts.$inferInsert
