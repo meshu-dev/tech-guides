@@ -15,7 +15,8 @@ export type Post = {
 type Property = PageObjectResponse['properties'][string]
 
 const token = import.meta.env.NOTION_TOKEN
-const databaseId = import.meta.env.NOTION_DATABASE_ID
+// Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
+const databaseId = (import.meta.env.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
 
 function client() {
   if (!token || !databaseId) {
@@ -48,29 +49,32 @@ function toPost(page: PageObjectResponse): Post {
     id: page.id,
     title,
     slug,
-    date: find('date', 'date')?.date?.start ?? null,
+    date: find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10),
     summary: plain(find('summary', 'rich_text')?.rich_text ?? []),
     url: page.url
   }
 }
 
-// Notion databases hold their rows in a "data source"; use the first one
-async function dataSourceId(notion: Client) {
+/** Published posts, newest first. If the database has a "Published" checkbox only ticked posts are built, otherwise every page is. */
+export async function getPosts(): Promise<Post[]> {
+  const notion = client()
+
+  // Notion databases hold their rows in a "data source"; use the first one
   const database = await notion.databases.retrieve({ database_id: databaseId })
   if (!('data_sources' in database) || database.data_sources.length === 0) {
     throw new Error('That Notion database has no data source the integration can see. Share it with the integration.')
   }
-  return database.data_sources[0].id
-}
+  const dataSource = database.data_sources[0].id
 
-/** Published posts, newest first. A post is published when its "Published" checkbox is ticked. */
-export async function getPosts(): Promise<Post[]> {
-  const notion = client()
+  const schema = await notion.dataSources.retrieve({ data_source_id: dataSource })
+  const published = Object.entries(schema.properties).find(
+    ([name, property]) => name.toLowerCase() === 'published' && property.type === 'checkbox'
+  )
+
   const pages: PageObjectResponse[] = []
-
   for await (const page of iteratePaginatedAPI(notion.dataSources.query, {
-    data_source_id: await dataSourceId(notion),
-    filter: { property: 'Published', checkbox: { equals: true } }
+    data_source_id: dataSource,
+    ...(published && { filter: { property: published[0], checkbox: { equals: true } } })
   })) {
     if (isFullPage(page)) pages.push(page)
   }
