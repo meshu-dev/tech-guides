@@ -1,6 +1,7 @@
 import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { marked } from 'marked'
+import { structureHeadings } from './headings'
 import type { Post, Property } from './types'
 
 const token = import.meta.env.NOTION_TOKEN
@@ -91,10 +92,13 @@ export async function getPostMarkdown(id: string): Promise<string> {
 }
 
 // Notion tags with nothing to show; browsers would treat them as unclosed elements
-const emptyTags = /<(empty-block|table_of_contents)\b[^>]*\/>/g
+const emptyTags = /<empty-block\b[^>]*\/>/g
 
-/** The post's content as HTML. The page title is the h1, so headings inside the content start at h2. */
+// A table-of-contents block has no content of its own; leave a marker where it was so the contents can be built there
+const contentsBlock = /<table_of_contents\b[^>]*\/>/g
+
+/** The post's content as HTML, with its headings structured below the page title (see structureHeadings). */
 export async function getPostHtml(id: string): Promise<string> {
-  const markdown = (await getPostMarkdown(id)).replace(emptyTags, '')
-  return marked.parse(markdown, { async: false }).replace(/<(\/?)h([1-5])\b/g, (_, slash, level) => `<${slash}h${Number(level) + 1}`)
+  const markdown = (await getPostMarkdown(id)).replace(emptyTags, '').replace(contentsBlock, '\n<!--contents-->\n')
+  return structureHeadings(marked.parse(markdown, { async: false }))
 }
