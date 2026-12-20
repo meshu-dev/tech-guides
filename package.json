@@ -12,9 +12,11 @@
     "astro": "astro",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "start": "node dist/server/entry.mjs"
   },
   "dependencies": {
+    "@astrojs/node": "^11.2.1",
     "@astrojs/svelte": "^9.1.7",
     "@notionhq/client": "^5.35.2",
     "@tailwindcss/vite": "^4.3.5",

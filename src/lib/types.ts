@@ -8,6 +8,8 @@ export type Post = {
   category: string
   summary: string
   url: string
+  /** When the page was last edited in Notion */
+  editedAt: string
 }
 
 export type Property = PageObjectResponse['properties'][string]

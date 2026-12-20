@@ -4,16 +4,17 @@ import { marked } from 'marked'
 import { structureHeadings } from './headings'
 import type { Post, Property } from './types'
 
-const token = import.meta.env.NOTION_TOKEN
+// Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
+const token = process.env.NOTION_TOKEN ?? import.meta.env.NOTION_TOKEN
 // Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
-const databaseId = (import.meta.env.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
+const databaseId = (process.env.NOTION_DATABASE_ID ?? import.meta.env.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
 
 function client() {
   if (!token || !databaseId) {
     throw new Error('Set NOTION_TOKEN and NOTION_DATABASE_ID (see .env.example)')
   }
   // NOTION_BASE_URL is only for pointing tests at a fake API
-  return new Client({ auth: token, baseUrl: import.meta.env.NOTION_BASE_URL })
+  return new Client({ auth: token, baseUrl: process.env.NOTION_BASE_URL ?? import.meta.env.NOTION_BASE_URL })
 }
 
 const plain = (items: { plain_text: string }[]) => items.map((item) => item.plain_text).join('')
@@ -42,7 +43,8 @@ function toPost(page: PageObjectResponse): Post {
     date: find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10),
     category: find('category', 'select')?.select?.name ?? 'Misc',
     summary: plain(find('summary', 'rich_text')?.rich_text ?? []),
-    url: page.url
+    url: page.url,
+    editedAt: page.last_edited_time
   }
 }
 
@@ -57,8 +59,8 @@ export function getPosts(): Promise<Post[]> {
   return (cached ??= fetchPosts())
 }
 
-/** If the database has a "Published" checkbox only ticked posts are returned, otherwise every page is. */
-async function fetchPosts(): Promise<Post[]> {
+/** Fetches the list from Notion, newest first. If the database has a "Published" checkbox only ticked posts are returned, otherwise every page is. */
+export async function fetchPosts(): Promise<Post[]> {
   const notion = client()
 
   // Notion databases hold their rows in a "data source"; use the first one
@@ -81,7 +83,18 @@ async function fetchPosts(): Promise<Post[]> {
     if (isFullPage(page)) pages.push(page)
   }
 
-  return pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  return withUniqueSlugs(pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')))
+}
+
+// Two pages can have the same title; the older one gets -2, -3, … so every post keeps its own address
+function withUniqueSlugs(posts: Post[]): Post[] {
+  const used = new Set<string>()
+  return posts.map((post) => {
+    let slug = post.slug
+    for (let n = 2; used.has(slug); n++) slug = `${post.slug}-${n}`
+    used.add(slug)
+    return { ...post, slug }
+  })
 }
 
 /** The post's content as markdown, straight from Notion's API. */
