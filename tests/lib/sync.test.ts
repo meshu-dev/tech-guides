@@ -70,9 +70,9 @@ describe('syncPosts', () => {
       url: 'https://notion.test/a',
       markdown: 'markdown of a (images stored)',
       html: '<p>markdown of a (images stored)</p>',
-      notionEditedAt: '2026-02-02T00:00:00.000Z'
+      updatedAt: new Date('2026-02-02T00:00:00.000Z')
     })
-    expect(a.syncedAt).toBeInstanceOf(Date)
+    expect(a.createdAt).toBeInstanceOf(Date)
   })
 
   it('links each guide to its category, sharing one row per category', async () => {
@@ -155,7 +155,7 @@ describe('syncPosts', () => {
     expect(stored()[0]).toMatchObject({
       title: 'Renamed',
       markdown: 'new text (images stored)',
-      notionEditedAt: '2026-03-03T00:00:00.000Z'
+      updatedAt: new Date('2026-03-03T00:00:00.000Z')
     })
   })
 
@@ -184,7 +184,7 @@ describe('syncPosts', () => {
         url: 'u',
         markdown: null,
         html: null,
-        notionEditedAt: '2026-02-02T00:00:00.000Z'
+        updatedAt: new Date('2026-02-02T00:00:00.000Z')
       })
       .run()
     mocks.fetchPosts.mockResolvedValue([page('a')])
@@ -209,7 +209,7 @@ describe('syncPosts', () => {
         url: 'u',
         markdown: 'text',
         html: null,
-        notionEditedAt: '2026-02-02T00:00:00.000Z'
+        updatedAt: new Date('2026-02-02T00:00:00.000Z')
       })
       .run()
     mocks.fetchPosts.mockResolvedValue([page('a')])

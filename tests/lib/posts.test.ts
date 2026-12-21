@@ -13,7 +13,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   url: `https://notion.test/${id}`,
   markdown: '# Hi',
   html: '<h2>Hi</h2>',
-  notionEditedAt: '2026-01-02T00:00:00.000Z',
+  updatedAt: new Date('2026-01-02T00:00:00.000Z'),
   ...overrides
 })
 
@@ -74,19 +74,6 @@ describe('getPosts', () => {
         editedAt: '2026-01-02T00:00:00.000Z'
       }
     ])
-  })
-
-  it('uses an empty edit time when the guide has none', async () => {
-    // Arrange
-    db.insert(posts)
-      .values(row('x', { notionEditedAt: null }))
-      .run()
-
-    // Act
-    const result = await getPosts()
-
-    // Assert
-    expect(result[0].editedAt).toBe('')
   })
 })
 

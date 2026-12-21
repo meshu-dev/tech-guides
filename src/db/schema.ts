@@ -27,11 +27,12 @@ export const posts = sqliteTable(
     markdown: text('markdown'),
     /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */
     html: text('html'),
-    /** When the page was last edited in Notion, used to tell whether the stored copy is out of date */
-    notionEditedAt: text('notion_edited_at'),
-    syncedAt: integer('synced_at', { mode: 'timestamp_ms' })
+    /** When the guide was first stored */
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
-      .default(sql`(unixepoch() * 1000)`)
+      .default(sql`(unixepoch() * 1000)`),
+    /** When the guide was last edited in Notion. The sync compares it with Notion's time to tell whether the stored copy is out of date. */
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
   (table) => [index('posts_date_idx').on(table.date), index('posts_category_id_idx').on(table.categoryId)]
 )

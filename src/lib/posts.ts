@@ -18,7 +18,7 @@ const toPost = ({ post: row, category }: PostWithCategory): Post => ({
   category,
   summary: row.summary,
   url: row.url,
-  editedAt: row.notionEditedAt ?? ''
+  editedAt: row.updatedAt.toISOString()
 })
 
 const syncHint = 'Fill it from Notion first: curl -X POST <site>/api/sync -H "Authorization: Bearer $WEBHOOK_SECRET"'

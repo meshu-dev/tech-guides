@@ -23,7 +23,7 @@ const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = g
   url: `https://www.notion.so/${guide.slug}`,
   markdown: guide.markdown,
   html: markdownToHtml(guide.markdown),
-  notionEditedAt: `${guide.date}T09:00:00.000Z`
+  updatedAt: new Date(`${guide.date}T09:00:00.000Z`)
 }))
 
 db.transaction((tx) => {

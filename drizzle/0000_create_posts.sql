@@ -14,8 +14,8 @@ CREATE TABLE `posts` (
 	`url` text NOT NULL,
 	`markdown` text,
 	`html` text,
-	`notion_edited_at` text,
-	`synced_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer NOT NULL,
 	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint

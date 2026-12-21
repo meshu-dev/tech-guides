@@ -41,9 +41,10 @@ async function run(): Promise<SyncResult> {
   const pages = await fetchPosts()
 
   const stored = new Map(
-    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, notionEditedAt: posts.notionEditedAt }).from(posts)).map(
-      (row) => [row.id, row]
-    )
+    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt }).from(posts)).map((row) => [
+      row.id,
+      row
+    ])
   )
 
   // Only pages that are new or were edited since the last sync need their content fetched again
@@ -53,7 +54,7 @@ async function run(): Promise<SyncResult> {
       !existing ||
       existing.markdown === null ||
       existing.html === null ||
-      existing.notionEditedAt !== page.editedAt ||
+      existing.updatedAt.getTime() !== new Date(page.editedAt).getTime() ||
       // An image that could not be copied last time is tried again
       images.hasUnstoredImages(existing.markdown)
     )
@@ -94,8 +95,7 @@ async function run(): Promise<SyncResult> {
       url: page.url,
       markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
       html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
-      notionEditedAt: page.editedAt,
-      syncedAt: new Date()
+      updatedAt: new Date(page.editedAt)
     }
     writes.push(
       db
