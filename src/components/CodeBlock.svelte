@@ -30,5 +30,5 @@
     </button>
   </div>
   <!-- Long commands wrap instead of scrolling sideways. No whitespace inside pre, or it would show in the code -->
-  <pre class="m-0 px-3.5 pt-1.5 pb-3.5 font-mono text-[14.5px] leading-relaxed text-[#ece8f8]"><code bind:this={codeElement} class="bg-transparent! p-0! whitespace-pre-wrap wrap-anywhere">{code}</code></pre>
+  <pre class="m-0 px-3.5 pt-1.5 pb-3.5 font-mono text-[14.5px] leading-relaxed text-[#ece8f8]"><code bind:this={codeElement} class="border-0! bg-transparent! p-0! whitespace-pre-wrap wrap-anywhere">{code}</code></pre>
 </div>

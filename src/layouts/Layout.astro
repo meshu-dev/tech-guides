@@ -3,8 +3,9 @@ import '@/styles/global.css'
 import Sidebar from '@/components/Sidebar.astro'
 import { getPosts } from '@/lib/posts'
 
-type Props = { title: string; description?: string }
-const { title, description } = Astro.props
+type Props = { title: string; description?: string; rail?: boolean }
+// A guide with a table of contents fills the "rail" slot, a third column that shows on wide screens
+const { title, description, rail: hasRail = false } = Astro.props
 
 const posts = await getPosts()
 const counts = new Map<string, number>()
@@ -39,11 +40,17 @@ const categories = [
     <title>{title}</title>
   </head>
   <body class="bg-bg px-4 font-sans text-base leading-relaxed text-ink antialiased">
-    <div class="mx-auto grid min-h-screen max-w-280 gap-x-14 md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div
+      class:list={[
+        'mx-auto grid min-h-screen content-start gap-x-14 md:grid-cols-[16rem_minmax(0,1fr)]',
+        hasRail ? 'max-w-320 rail:grid-cols-[16rem_minmax(0,42rem)_14rem]' : 'max-w-280'
+      ]}
+    >
       <Sidebar categories={categories} />
       <main class="min-w-0 pt-2 pb-20 md:pt-7">
         <slot />
       </main>
+      {hasRail && <slot name="rail" />}
     </div>
   </body>
 </html>

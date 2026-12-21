@@ -7,18 +7,17 @@
   const shown = $derived(guides.filter((guide) => matches(guide.title, guide.category)))
 </script>
 
-<div class="mb-2 flex items-baseline justify-between border-b border-rule pb-3">
+<div class="mb-2 border-b border-rule pb-3">
   <h1 class="text-2xl font-semibold tracking-tight">
     {filter.category === 'All' ? 'All guides' : `${filter.category} guides`}
   </h1>
-  <span class="font-mono text-[13px] text-muted">{shown.length}</span>
 </div>
 
 <div>
   {#each shown as guide (guide.slug)}
     {@const title = highlight(guide.title)}
     <a
-      href={`/blog/${guide.slug}/`}
+      href={`/${guide.slug}/`}
       class="-mx-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 gap-y-1 rounded-lg px-2.5 py-3 hover:bg-panel max-sm:grid-cols-1"
     >
       <span class="text-[1.05rem] font-semibold">

@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Where the contents move into their own column beside the guide */
+@theme {
+  --breakpoint-rail: 73.75rem;
+}
+
 @theme inline {
   --font-sans: 'Figtree', system-ui, sans-serif;
   --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
