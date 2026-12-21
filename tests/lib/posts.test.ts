@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { db } from '@/db'
 import { posts } from '@/db/schema'
-import { getPostHtml, getPosts } from '@/lib/posts'
+import { getPostBySlug, getPostHtml, getPosts } from '@/lib/posts'
 
 const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): typeof posts.$inferInsert => ({
   id,
@@ -85,6 +85,32 @@ describe('getPosts', () => {
 
     // Assert
     expect(result[0].editedAt).toBe('')
+  })
+})
+
+describe('getPostBySlug', () => {
+  it('returns the guide at an address', async () => {
+    // Arrange
+    db.insert(posts)
+      .values([row('a'), row('b')])
+      .run()
+
+    // Act
+    const post = await getPostBySlug('guide-b')
+
+    // Assert
+    expect(post).toMatchObject({ id: 'b', title: 'Guide b', slug: 'guide-b' })
+  })
+
+  it('returns nothing when no guide has that address', async () => {
+    // Arrange
+    db.insert(posts).values(row('a')).run()
+
+    // Act
+    const post = await getPostBySlug('nope')
+
+    // Assert
+    expect(post).toBeUndefined()
   })
 })
 

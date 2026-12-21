@@ -22,7 +22,7 @@ function authorised(request: Request, secret: string) {
  * It answers straight away with 202 and syncs in the background, because the first sync can take longer than a
  * webhook sender is willing to wait. Add ?wait=true to hold the request open and get the result instead.
  */
-export const POST: APIRoute = async ({ request, url }) => {
+export const POST: APIRoute = async ({ request, url, locals }) => {
   const secret = process.env.WEBHOOK_SECRET ?? import.meta.env.WEBHOOK_SECRET
   if (!secret) return json({ error: 'WEBHOOK_SECRET is not set on the server.' }, 503)
   if (!authorised(request, secret)) return json({ error: 'Send the webhook secret as a bearer token.' }, 401)
@@ -42,6 +42,8 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   if (!wait) {
     job.catch(() => {})
+    // A Worker stops working when it has answered, unless it is told the work is still going
+    ;(locals as { cfContext?: { waitUntil(promise: Promise<unknown>): void } }).cfContext?.waitUntil(job.catch(() => {}))
     return json({ status: alreadyRunning ? 'already running' : 'started' }, 202)
   }
 

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:cloudflare": "DEPLOY_TARGET=cloudflare astro build",
     "preview": "astro preview",
     "astro": "astro",
     "check": "vp check",
@@ -20,6 +21,7 @@
     "start": "node dist/server/entry.mjs"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/node": "^11.2.1",
     "@astrojs/svelte": "^9.1.7",
     "@aws-sdk/client-s3": "^3.1194.0",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "cf": "^1.2.0",
     "drizzle-kit": "^0.31.11",
     "vite-plus": "1.11.1"
   },

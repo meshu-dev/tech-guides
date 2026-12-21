@@ -16,10 +16,10 @@ const result = {
   seconds: 0.1
 }
 
-function call(headers: Record<string, string> = {}, query = '') {
+function call(headers: Record<string, string> = {}, query = '', locals: object = {}) {
   const url = new URL(`/api/sync${query}`, process.env.SITE_URL)
   const request = new Request(url, { method: 'POST', headers })
-  return POST({ request, url } as unknown as Parameters<typeof POST>[0]) as Promise<Response>
+  return POST({ request, url, locals } as unknown as Parameters<typeof POST>[0]) as Promise<Response>
 }
 
 const bearer = (secret: string) => ({ authorization: `Bearer ${secret}` })
@@ -143,6 +143,23 @@ describe('POST /api/sync', () => {
     // Assert
     expect(response.status).toBe(202)
     await vi.waitFor(() => expect(console.error).toHaveBeenCalledWith('[sync] failed:', expect.any(Error)))
+  })
+
+  it('tells a Worker the sync is still going after it has answered', async () => {
+    // Arrange
+    const waitUntil = vi.fn()
+    let finish!: (value: typeof result) => void
+    const job = new Promise<typeof result>((resolve) => (finish = resolve))
+    sync.syncPosts.mockReturnValue(job)
+
+    // Act
+    const response = await call(bearer('top-secret'), '', { cfContext: { waitUntil } })
+    finish(result)
+
+    // Assert
+    expect(response.status).toBe(202)
+    expect(waitUntil).toHaveBeenCalledOnce()
+    await expect(waitUntil.mock.calls[0][0]).resolves.toEqual(result)
   })
 
   it('waits for the result with ?wait=true', async () => {

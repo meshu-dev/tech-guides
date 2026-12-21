@@ -2,7 +2,7 @@
 import Layout from '@/layouts/Layout.astro'
 import CodeBlock from '@/components/CodeBlock.svelte'
 import ContentsRail from '@/components/ContentsRail.svelte'
-import { getPostHtml, getPosts } from '@/lib/posts'
+import { getPostBySlug, getPostHtml, getPosts } from '@/lib/posts'
 import { formatMonth } from '@/lib/format'
 import { splitCodeBlocks } from '@/lib/code-blocks'
 
@@ -11,7 +11,10 @@ export async function getStaticPaths() {
   return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }))
 }
 
-const { post } = Astro.props
+// Built as static pages the guide arrives with the path; rendered on demand (Cloudflare) it is looked up by address
+const post = Astro.props.post ?? (await getPostBySlug(Astro.params.slug ?? ''))
+if (!post) return new Response('There is no guide at this address.', { status: 404 })
+
 const html = (await getPostHtml(post.id)).replace('<nav aria-label="Contents"', '<nav aria-label="Contents" data-contents-inline')
 // The contents list is shown twice: in the guide on narrow screens, and in the rail beside it on wide ones
 const contents = html.match(/<nav aria-label="Contents"[\s\S]*?<\/nav>/)?.[0]

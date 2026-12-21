@@ -62,3 +62,27 @@ Database properties (names are not case sensitive):
 | Summary | Text | Optional; shown on the home page |
 
 `NOTION_BASE_URL` is only for pointing tests at a fake Notion API.
+
+## Deploying to Cloudflare
+
+On Cloudflare the site runs as a Worker that reads its guides from a **D1** database and copies images to an **R2** bucket bound to the Worker. Locally nothing changes: `npm run dev` and `npm run build` use the SQLite file and the R2 S3 API. Setting `DEPLOY_TARGET=cloudflare` (`npm run build:cloudflare`) builds the Cloudflare version instead, with every page rendered on demand, because D1 can only be read from inside the Worker. [astro.config.mjs](astro.config.mjs) swaps the database module (`src/db/d1.ts`) and the image bucket module (`src/lib/bucket-r2.ts`) for the Cloudflare ones, and [cloudflare.config.ts](cloudflare.config.ts) declares the bindings.
+
+Pushing a version tag (`git tag v0.2.0 && git push origin v0.2.0`), or running **Deploy** by hand from the Actions tab, runs `.github/workflows/deploy.yml`: it checks that CI passed for that commit, applies the Drizzle migrations in `drizzle/` to D1, builds and deploys.
+
+The guides are not part of a deploy. Fill the D1 database from Notion by calling the webhook on the deployed site, the same as locally, and call it again whenever Notion changes (a sync shows on the site straight away):
+
+```sh
+curl -X POST https://<your-worker>/api/sync -H "Authorization: Bearer $WEBHOOK_SECRET"
+```
+
+One-time setup:
+
+1. Create the database and note its ID: `npx cf d1 create --name tech-guides`
+2. Make an R2 bucket and turn on public access for it (an r2.dev address or a custom domain).
+3. In a GitHub environment named **Production**, add
+   - Secrets: `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template, plus D1 edit), `CLOUDFLARE_ACCOUNT_ID`, `NOTION_TOKEN`, `WEBHOOK_SECRET`
+   - Variables: `D1_DATABASE_ID`, `NOTION_DATABASE_ID`, `R2_BUCKET` (the bucket's name), `R2_PUBLIC_URL`
+
+To try the Cloudflare build on your own machine, put `NOTION_TOKEN` and `WEBHOOK_SECRET` in a `.dev.vars` file, set `DEPLOY_TARGET=cloudflare`, `D1_DATABASE_ID` (any UUID) and the variables above, then run `npx cf d1 migrations apply "$D1_DATABASE_ID" --local --dir drizzle`, `npm run build:cloudflare` and `npx astro preview`.
+
+Limits to know about: a Worker allows a limited number of outgoing requests per call (50 on the free plan, 1000 on the paid one). The first sync makes one Notion request and a few image requests per guide, so a large database may need the paid plan or several calls; later syncs only fetch changed guides.

@@ -20,8 +20,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // The code that holds the site's logic. Pages, components and the seed script are checked by looking at the site.
-      include: ['src/lib/**', 'src/db/index.ts', 'src/db/schema.ts', 'src/pages/api/**'],
-      exclude: ['src/lib/types.ts'],
+      include: ['src/lib/**', 'src/db/**', 'src/pages/api/**'],
+      exclude: ['src/lib/types.ts', 'src/db/seed.ts'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 }
     }

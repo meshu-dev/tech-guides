@@ -1,5 +1,5 @@
-import { notInArray } from 'drizzle-orm'
-import { db } from '@/db'
+import { inArray } from 'drizzle-orm'
+import { batch, db, type Statement } from '@/db'
 import { posts } from '@/db/schema'
 import { imageStore, type ImageSummary } from '@/lib/images'
 import { fetchPosts, getPostMarkdown, markdownToHtml } from '@/lib/notion'
@@ -22,6 +22,7 @@ export type SyncResult = {
 
 // Notion allows about three requests a second, and the client retries when it is told to slow down
 const CONCURRENCY = 3
+const DELETE_CHUNK = 50
 
 let running: Promise<SyncResult> | undefined
 
@@ -69,40 +70,37 @@ async function run(): Promise<SyncResult> {
     )
   }
 
-  let removed = 0
-  db.transaction((tx) => {
-    // A Notion database with no pages is more likely a failed request than an emptied blog, so keep what is stored
-    if (pages.length > 0) {
-      removed = tx
-        .delete(posts)
-        .where(
-          notInArray(
-            posts.id,
-            pages.map((page) => page.id)
-          )
-        )
-        .run().changes
-    }
+  const writes: Statement[] = []
 
-    for (const page of pages) {
-      const row = {
-        title: page.title,
-        slug: page.slug,
-        category: page.category,
-        date: page.date,
-        summary: page.summary,
-        url: page.url,
-        markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
-        html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
-        notionEditedAt: page.editedAt,
-        syncedAt: new Date()
-      }
-      tx.insert(posts)
+  // A Notion database with no pages is more likely a failed request than an emptied blog, so keep what is stored
+  const inNotion = new Set(pages.map((page) => page.id))
+  const gone = pages.length > 0 ? [...stored.keys()].filter((id) => !inNotion.has(id)) : []
+  // D1 allows 100 values in one statement, so the ids are removed a few at a time
+  for (let i = 0; i < gone.length; i += DELETE_CHUNK) {
+    writes.push(db.delete(posts).where(inArray(posts.id, gone.slice(i, i + DELETE_CHUNK))))
+  }
+
+  for (const page of pages) {
+    const row = {
+      title: page.title,
+      slug: page.slug,
+      category: page.category,
+      date: page.date,
+      summary: page.summary,
+      url: page.url,
+      markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
+      html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
+      notionEditedAt: page.editedAt,
+      syncedAt: new Date()
+    }
+    writes.push(
+      db
+        .insert(posts)
         .values({ id: page.id, ...row })
         .onConflictDoUpdate({ target: posts.id, set: row })
-        .run()
-    }
-  })
+    )
+  }
+  await batch(writes)
 
   const created = changed.filter((page) => !stored.has(page.id)).length
   return {
@@ -110,7 +108,7 @@ async function run(): Promise<SyncResult> {
     created,
     updated: changed.length - created,
     unchanged: pages.length - changed.length,
-    removed,
+    removed: gone.length,
     contentFetched: changed.length,
     images: summary,
     seconds: Math.round((Date.now() - started) / 100) / 10

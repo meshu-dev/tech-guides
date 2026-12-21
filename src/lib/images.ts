@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { openBucket } from '@/lib/bucket'
 
 /**
  * Notion serves images from links that stop working after about an hour. This copies each image a guide uses to a
@@ -47,44 +47,10 @@ export type ImageStore = {
 
 /** Opens the R2 bucket named in the environment, or says which settings are missing */
 export function imageStore(): ImageStore {
-  const settings = {
-    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID ?? import.meta.env.R2_ACCOUNT_ID,
-    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID ?? import.meta.env.R2_ACCESS_KEY_ID,
-    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY ?? import.meta.env.R2_SECRET_ACCESS_KEY,
-    R2_BUCKET: process.env.R2_BUCKET ?? import.meta.env.R2_BUCKET,
-    R2_PUBLIC_URL: process.env.R2_PUBLIC_URL ?? import.meta.env.R2_PUBLIC_URL
-  }
-  const missing = Object.entries(settings)
-    .filter(([, value]) => !value)
-    .map(([name]) => name)
-  if (missing.length > 0) throw new Error(`Set ${missing.join(', ')} to store images in R2 (see .env.example)`)
-
-  const bucket = settings.R2_BUCKET!
-  const publicUrl = settings.R2_PUBLIC_URL!.replace(/\/+$/, '')
-  // R2_ENDPOINT is only for pointing tests at a fake S3 server
-  const endpoint = process.env.R2_ENDPOINT ?? import.meta.env.R2_ENDPOINT ?? `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
-
-  const s3 = new S3Client({
-    region: 'auto',
-    endpoint,
-    forcePathStyle: true,
-    credentials: { accessKeyId: settings.R2_ACCESS_KEY_ID!, secretAccessKey: settings.R2_SECRET_ACCESS_KEY! },
-    // R2 does not accept the checksums newer SDK versions add by default
-    requestChecksumCalculation: 'WHEN_REQUIRED',
-    responseChecksumValidation: 'WHEN_REQUIRED'
-  })
+  const bucket = openBucket()
+  const publicUrl = bucket.publicUrl
 
   const isStored = (url: string) => url.startsWith(`${publicUrl}/`)
-
-  async function exists(key: string) {
-    try {
-      await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
-      return true
-    } catch (error) {
-      if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return false
-      throw error
-    }
-  }
 
   /** Downloads one image and puts it in the bucket. The file name comes from its content, so the same image is never stored twice. */
   async function copy(url: string): Promise<{ stored: string; uploaded: boolean }> {
@@ -105,18 +71,8 @@ export function imageStore(): ImageStore {
     const extension = extensions[type] ?? (fromAddress || 'img')
     const key = `images/${createHash('sha256').update(body).digest('hex').slice(0, 32)}.${extension}`
 
-    const found = await exists(key)
-    if (!found) {
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: key,
-          Body: body,
-          ContentType: type,
-          CacheControl: 'public, max-age=31536000, immutable'
-        })
-      )
-    }
+    const found = await bucket.exists(key)
+    if (!found) await bucket.put(key, body, type, 'public, max-age=31536000, immutable')
     return { stored: `${publicUrl}/${key}`, uploaded: !found }
   }
 

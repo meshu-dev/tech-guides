@@ -1,0 +1,83 @@
+name: Deploy
+
+# Deploys the site to Cloudflare Workers when a version tag is pushed, for example `git tag v0.2.0` then
+# `git push origin v0.2.0`, or when started by hand from the Actions tab. The guides live in a D1 database and are filled
+# by the sync webhook (POST /api/sync), so a deploy only needs to bring the database's tables up to date and publish
+# the Worker. See "Deploying to Cloudflare" in the README for the one-time setup.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  verify-ci:
+    name: Verify CI passed for this commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a successful CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          count=$(gh run list \
+            --workflow ci.yml \
+            --commit "$GITHUB_SHA" \
+            --status success \
+            --json databaseId \
+            --jq length)
+
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No successful CI run found for commit $GITHUB_SHA. Wait for CI to pass, then push the tag again."
+            exit 1
+          fi
+
+  deploy:
+    name: Migrate D1 and deploy to Cloudflare
+    runs-on: ubuntu-latest
+    needs: [verify-ci]
+    environment:
+      name: Production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Read by cloudflare.config.ts and astro.config.mjs
+      DEPLOY_TARGET: cloudflare
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      NOTION_DATABASE_ID: ${{ vars.NOTION_DATABASE_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+      # Secrets are only declared on the Worker when they are set here
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - run: npm ci
+
+      # The migrations are plain SQL files made by Drizzle, applied to the D1 database before the new Worker goes live
+      - name: Apply database migrations to D1
+        run: npx cf d1 migrations apply "$D1_DATABASE_ID" --dir drizzle
+
+      - run: npm run build:cloudflare
+
+      # The secrets are uploaded with the new version. The file names them; the values come from the environment.
+      - name: Deploy
+        run: |
+          printf '%s\n' \
+            'NOTION_TOKEN=${NOTION_TOKEN}' \
+            'WEBHOOK_SECRET=${WEBHOOK_SECRET}' > "$RUNNER_TEMP/secrets.env"
+          npx cf deploy --prebuilt --mode production --secrets-file "$RUNNER_TEMP/secrets.env" \
+            --message "$(git log -1 --pretty=%s)" --tag "${GITHUB_REF_NAME}"

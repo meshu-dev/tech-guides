@@ -28,3 +28,9 @@ data/
 
 # test coverage
 coverage/
+
+# Cloudflare build output and generated types
+.cloudflare/
+
+# local secrets for the Cloudflare build
+.dev.vars
