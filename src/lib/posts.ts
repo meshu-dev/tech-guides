@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
-import { db } from '../db'
-import { posts } from '../db/schema'
-import type { Post } from './types'
+import { db } from '@/db'
+import { posts } from '@/db/schema'
+import type { Post } from '@/lib/types'
 
 /**
  * The guides the site shows come from the posts table. Notion is only read by the sync (POST /api/sync),

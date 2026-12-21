@@ -1,8 +1,8 @@
 import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { marked } from 'marked'
-import { structureHeadings } from './headings'
-import type { Post, Property } from './types'
+import { structureHeadings } from '@/lib/headings'
+import type { Post, Property } from '@/lib/types'
 
 // Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
 const token = process.env.NOTION_TOKEN ?? import.meta.env.NOTION_TOKEN

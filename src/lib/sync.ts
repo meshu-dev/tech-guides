@@ -1,8 +1,8 @@
 import { notInArray } from 'drizzle-orm'
-import { db } from '../db'
-import { posts } from '../db/schema'
-import { imageStore, type ImageSummary } from './images'
-import { fetchPosts, getPostMarkdown, markdownToHtml } from './notion'
+import { db } from '@/db'
+import { posts } from '@/db/schema'
+import { imageStore, type ImageSummary } from '@/lib/images'
+import { fetchPosts, getPostMarkdown, markdownToHtml } from '@/lib/notion'
 
 export type SyncResult = {
   /** Pages in the Notion database */

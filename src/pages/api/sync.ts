@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { APIRoute } from 'astro'
-import { isSyncing, syncPosts } from '../../lib/sync'
+import { isSyncing, syncPosts } from '@/lib/sync'
 
 // Runs on the server when called; every other page is built as static files
 export const prerender = false

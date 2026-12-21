@@ -1,9 +1,9 @@
 ---
-import Layout from '../../layouts/Layout.astro'
-import CodeBlock from '../../components/CodeBlock.svelte'
-import { getPostHtml, getPosts } from '../../lib/posts'
-import { formatMonth } from '../../lib/format'
-import { splitCodeBlocks } from '../../lib/code-blocks'
+import Layout from '@/layouts/Layout.astro'
+import CodeBlock from '@/components/CodeBlock.svelte'
+import { getPostHtml, getPosts } from '@/lib/posts'
+import { formatMonth } from '@/lib/format'
+import { splitCodeBlocks } from '@/lib/code-blocks'
 
 export async function getStaticPaths() {
   const posts = await getPosts()
