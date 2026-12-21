@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { posts, type PostRow } from '@/db/schema'
+import { categories, posts, type PostRow } from '@/db/schema'
 import type { Post } from '@/lib/types'
 
 /**
@@ -8,12 +8,14 @@ import type { Post } from '@/lib/types'
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
 
-const toPost = (row: PostRow): Post => ({
+type PostWithCategory = { post: PostRow; category: string }
+
+const toPost = ({ post: row, category }: PostWithCategory): Post => ({
   id: row.id,
   title: row.title,
   slug: row.slug,
   date: row.date,
-  category: row.category,
+  category,
   summary: row.summary,
   url: row.url,
   editedAt: row.notionEditedAt ?? ''
@@ -23,7 +25,11 @@ const syncHint = 'Fill it from Notion first: curl -X POST <site>/api/sync -H "Au
 
 /** Every guide, newest first */
 export async function getPosts(): Promise<Post[]> {
-  const rows = await db.select().from(posts).orderBy(desc(posts.date), desc(posts.title))
+  const rows = await db
+    .select({ post: posts, category: categories.name })
+    .from(posts)
+    .innerJoin(categories, eq(posts.categoryId, categories.id))
+    .orderBy(desc(posts.date), desc(posts.title))
   if (rows.length === 0) throw new Error(`There are no guides in the database yet. ${syncHint}`)
 
   return rows.map(toPost)
@@ -31,7 +37,11 @@ export async function getPosts(): Promise<Post[]> {
 
 /** The guide at an address, or undefined when there is none */
 export async function getPostBySlug(slug: string): Promise<Post | undefined> {
-  const [row] = await db.select().from(posts).where(eq(posts.slug, slug))
+  const [row] = await db
+    .select({ post: posts, category: categories.name })
+    .from(posts)
+    .innerJoin(categories, eq(posts.categoryId, categories.id))
+    .where(eq(posts.slug, slug))
   return row && toPost(row)
 }
 

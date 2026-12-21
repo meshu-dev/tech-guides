@@ -1,5 +1,6 @@
 import { inArray } from 'drizzle-orm'
 import { batch, db, type Statement } from '@/db'
+import { addCategory, categoryId } from '@/db/categories'
 import { posts } from '@/db/schema'
 import { imageStore, type ImageSummary } from '@/lib/images'
 import { fetchPosts, getPostMarkdown, markdownToHtml } from '@/lib/notion'
@@ -80,11 +81,14 @@ async function run(): Promise<SyncResult> {
     writes.push(db.delete(posts).where(inArray(posts.id, gone.slice(i, i + DELETE_CHUNK))))
   }
 
+  // A category has to exist before the guides that use it
+  for (const name of new Set(pages.map((page) => page.category))) writes.push(addCategory(name))
+
   for (const page of pages) {
     const row = {
       title: page.title,
       slug: page.slug,
-      category: page.category,
+      categoryId: categoryId(page.category),
       date: page.date,
       summary: page.summary,
       url: page.url,

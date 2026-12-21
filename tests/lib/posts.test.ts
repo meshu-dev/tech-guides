@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { db } from '@/db'
-import { posts } from '@/db/schema'
+import { categories, posts } from '@/db/schema'
 import { getPostBySlug, getPostHtml, getPosts } from '@/lib/posts'
 
 const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): typeof posts.$inferInsert => ({
   id,
   title: `Guide ${id}`,
   slug: `guide-${id}`,
-  category: 'Dev',
+  categoryId: 1,
   date: '2026-01-01',
   summary: '',
   url: `https://notion.test/${id}`,
@@ -19,6 +19,8 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
 
 beforeEach(() => {
   db.delete(posts).run()
+  db.delete(categories).run()
+  db.insert(categories).values({ id: 1, name: 'Dev' }).run()
 })
 
 describe('getPosts', () => {

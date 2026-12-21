@@ -1,6 +1,12 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
+/** What a guide is about, e.g. Dev or Home Lab. A guide belongs to one category. */
+export const categories = sqliteTable('categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull().unique()
+})
+
 /** A guide stored from its Notion page */
 export const posts = sqliteTable(
   'posts',
@@ -9,7 +15,9 @@ export const posts = sqliteTable(
     id: text('id').primaryKey(),
     title: text('title').notNull(),
     slug: text('slug').notNull().unique(),
-    category: text('category').notNull().default('Misc'),
+    categoryId: integer('category_id')
+      .notNull()
+      .references(() => categories.id),
     /** The guide's date as YYYY-MM-DD */
     date: text('date'),
     summary: text('summary').notNull().default(''),
@@ -25,8 +33,9 @@ export const posts = sqliteTable(
       .notNull()
       .default(sql`(unixepoch() * 1000)`)
   },
-  (table) => [index('posts_date_idx').on(table.date)]
+  (table) => [index('posts_date_idx').on(table.date), index('posts_category_id_idx').on(table.categoryId)]
 )
 
+export type CategoryRow = typeof categories.$inferSelect
 export type PostRow = typeof posts.$inferSelect
 export type NewPostRow = typeof posts.$inferInsert

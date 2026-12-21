@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { posts } from '@/db/schema'
+import { categories, posts } from '@/db/schema'
 import type { Post } from '@/lib/types'
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +37,7 @@ const stored = () => db.select().from(posts).all()
 
 beforeEach(() => {
   db.delete(posts).run()
+  db.delete(categories).run()
   mocks.fetchPosts.mockReset().mockResolvedValue([])
   mocks.getPostMarkdown.mockReset().mockImplementation(async (id: string) => `markdown of ${id}`)
   mocks.hasUnstoredImages.mockReset().mockReturnValue(false)
@@ -64,7 +65,6 @@ describe('syncPosts', () => {
     expect(a).toMatchObject({
       title: 'Guide a',
       slug: 'guide-a',
-      category: 'Dev',
       date: '2026-01-01',
       summary: 'About a',
       url: 'https://notion.test/a',
@@ -73,6 +73,42 @@ describe('syncPosts', () => {
       notionEditedAt: '2026-02-02T00:00:00.000Z'
     })
     expect(a.syncedAt).toBeInstanceOf(Date)
+  })
+
+  it('links each guide to its category, sharing one row per category', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b'), page('c', { category: 'Home Lab' })])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    const rows = db
+      .select({ id: posts.id, category: categories.name })
+      .from(posts)
+      .innerJoin(categories, eq(posts.categoryId, categories.id))
+      .orderBy(posts.id)
+      .all()
+    expect(rows).toEqual([
+      { id: 'a', category: 'Dev' },
+      { id: 'b', category: 'Dev' },
+      { id: 'c', category: 'Home Lab' }
+    ])
+    expect(db.select().from(categories).all()).toHaveLength(2)
+  })
+
+  it('moves a guide to another category when it changes in Notion', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([page('a', { category: 'Tech', editedAt: '2026-03-03T00:00:00.000Z' })])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    const [row] = db.select({ category: categories.name }).from(posts).innerJoin(categories, eq(posts.categoryId, categories.id)).all()
+    expect(row.category).toBe('Tech')
   })
 
   it('stops before changing anything when the image settings are missing', async () => {
@@ -138,8 +174,18 @@ describe('syncPosts', () => {
 
   it('fetches content for a stored row that has none yet', async () => {
     // Arrange
+    db.insert(categories).values({ id: 1, name: 'Dev' }).run()
     db.insert(posts)
-      .values({ id: 'a', title: 'A', slug: 'guide-a', url: 'u', markdown: null, html: null, notionEditedAt: '2026-02-02T00:00:00.000Z' })
+      .values({
+        id: 'a',
+        categoryId: 1,
+        title: 'A',
+        slug: 'guide-a',
+        url: 'u',
+        markdown: null,
+        html: null,
+        notionEditedAt: '2026-02-02T00:00:00.000Z'
+      })
       .run()
     mocks.fetchPosts.mockResolvedValue([page('a')])
 
@@ -153,8 +199,18 @@ describe('syncPosts', () => {
 
   it('also fills in a row that has markdown but no html', async () => {
     // Arrange
+    db.insert(categories).values({ id: 1, name: 'Dev' }).run()
     db.insert(posts)
-      .values({ id: 'a', title: 'A', slug: 'guide-a', url: 'u', markdown: 'text', html: null, notionEditedAt: '2026-02-02T00:00:00.000Z' })
+      .values({
+        id: 'a',
+        categoryId: 1,
+        title: 'A',
+        slug: 'guide-a',
+        url: 'u',
+        markdown: 'text',
+        html: null,
+        notionEditedAt: '2026-02-02T00:00:00.000Z'
+      })
       .run()
     mocks.fetchPosts.mockResolvedValue([page('a')])
 

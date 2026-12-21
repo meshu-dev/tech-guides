@@ -1,4 +1,6 @@
+import type { SQL } from 'drizzle-orm'
 import { db } from '@/db'
+import { addCategory, categoryId } from '@/db/categories'
 import { posts, type NewPostRow } from '@/db/schema'
 import { markdownToHtml } from '@/lib/notion'
 import seedGuides from '@/db/seed.json' with { type: 'json' }
@@ -11,11 +13,11 @@ type Seed = { slug: string; title: string; category: string; date: string; summa
 
 const guides: Seed[] = seedGuides
 
-const rows: NewPostRow[] = guides.map((guide) => ({
+const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = guides.map((guide) => ({
   id: `seed-${guide.slug}`,
   title: guide.title,
   slug: guide.slug,
-  category: guide.category,
+  categoryId: categoryId(guide.category),
   date: guide.date,
   summary: guide.summary,
   url: `https://www.notion.so/${guide.slug}`,
@@ -25,6 +27,7 @@ const rows: NewPostRow[] = guides.map((guide) => ({
 }))
 
 db.transaction((tx) => {
+  for (const name of new Set(guides.map((guide) => guide.category))) addCategory(name).run()
   for (const row of rows) {
     tx.insert(posts).values(row).onConflictDoUpdate({ target: posts.id, set: row }).run()
   }
