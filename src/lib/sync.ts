@@ -1,7 +1,8 @@
 import { notInArray } from 'drizzle-orm'
 import { db } from '../db'
 import { posts } from '../db/schema'
-import { fetchPosts, getPostMarkdown } from './notion'
+import { imageStore, type ImageSummary } from './images'
+import { fetchPosts, getPostMarkdown, markdownToHtml } from './notion'
 
 export type SyncResult = {
   /** Pages in the Notion database */
@@ -14,6 +15,8 @@ export type SyncResult = {
   removed: number
   /** Content requests made to Notion, one per created or updated page */
   contentFetched: number
+  /** Images in the guides, copied to the R2 bucket */
+  images: ImageSummary
   seconds: number
 }
 
@@ -31,22 +34,36 @@ export function syncPosts(): Promise<SyncResult> {
 
 async function run(): Promise<SyncResult> {
   const started = Date.now()
+  // Checked first so a missing R2 setting stops the sync before anything is changed
+  const images = imageStore()
   const pages = await fetchPosts()
 
   const stored = new Map(
-    (await db.select({ id: posts.id, content: posts.content, notionEditedAt: posts.notionEditedAt }).from(posts)).map((row) => [row.id, row])
+    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, notionEditedAt: posts.notionEditedAt }).from(posts)).map((row) => [row.id, row])
   )
 
   // Only pages that are new or were edited since the last sync need their content fetched again
   const changed = pages.filter((page) => {
     const existing = stored.get(page.id)
-    return !existing || existing.content === null || existing.notionEditedAt !== page.editedAt
+    return (
+      !existing ||
+      existing.markdown === null ||
+      existing.html === null ||
+      existing.notionEditedAt !== page.editedAt ||
+      // An image that could not be copied last time is tried again
+      images.hasUnstoredImages(existing.markdown)
+    )
   })
 
-  const content = new Map<string, string>()
+  const summary: ImageSummary = { uploaded: 0, reused: 0, failed: 0 }
+  const content = new Map<string, { markdown: string; html: string }>()
   for (let i = 0; i < changed.length; i += CONCURRENCY) {
     await Promise.all(
-      changed.slice(i, i + CONCURRENCY).map(async (page) => content.set(page.id, await getPostMarkdown(page.id)))
+      changed.slice(i, i + CONCURRENCY).map(async (page) => {
+        const stored = await images.store(await getPostMarkdown(page.id))
+        for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
+        content.set(page.id, { markdown: stored.markdown, html: markdownToHtml(stored.markdown) })
+      })
     )
   }
 
@@ -65,7 +82,8 @@ async function run(): Promise<SyncResult> {
         date: page.date,
         summary: page.summary,
         url: page.url,
-        content: content.get(page.id) ?? stored.get(page.id)?.content ?? null,
+        markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
+        html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
         notionEditedAt: page.editedAt,
         syncedAt: new Date()
       }
@@ -81,6 +99,7 @@ async function run(): Promise<SyncResult> {
     unchanged: pages.length - changed.length,
     removed,
     contentFetched: changed.length,
+    images: summary,
     seconds: Math.round((Date.now() - started) / 100) / 10
   }
 }

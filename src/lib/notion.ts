@@ -110,8 +110,13 @@ const emptyTags = /<empty-block\b[^>]*\/>/g
 // A table-of-contents block has no content of its own; leave a marker where it was so the contents can be built there
 const contentsBlock = /<table_of_contents\b[^>]*\/>/g
 
-/** The post's content as HTML, with its headings structured below the page title (see structureHeadings). */
+/** Notion's markdown as HTML, with its headings structured below the page title (see structureHeadings). */
+export function markdownToHtml(markdown: string): string {
+  const cleaned = markdown.replace(emptyTags, '').replace(contentsBlock, '\n<!--contents-->\n')
+  return structureHeadings(marked.parse(cleaned, { async: false }))
+}
+
+/** The post's content as HTML. */
 export async function getPostHtml(id: string): Promise<string> {
-  const markdown = (await getPostMarkdown(id)).replace(emptyTags, '').replace(contentsBlock, '\n<!--contents-->\n')
-  return structureHeadings(marked.parse(markdown, { async: false }))
+  return markdownToHtml(await getPostMarkdown(id))
 }

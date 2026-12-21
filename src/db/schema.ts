@@ -15,8 +15,10 @@ export const posts = sqliteTable(
     summary: text('summary').notNull().default(''),
     /** The page's address in Notion */
     url: text('url').notNull(),
-    /** The page's content as markdown, from Notion. Empty until the content has been fetched. */
-    content: text('content'),
+    /** The page's content as markdown, exactly as Notion returns it. Empty until the content has been fetched. */
+    markdown: text('markdown'),
+    /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */
+    html: text('html'),
     /** When the page was last edited in Notion, used to tell whether the stored copy is out of date */
     notionEditedAt: text('notion_edited_at'),
     syncedAt: integer('synced_at', { mode: 'timestamp_ms' })
