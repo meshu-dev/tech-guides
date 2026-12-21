@@ -12,6 +12,7 @@
     "astro": "astro",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "node --import ./scripts/alias.mjs src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
     "start": "node dist/server/entry.mjs"
   },
