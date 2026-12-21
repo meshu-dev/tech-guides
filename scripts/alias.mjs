@@ -9,7 +9,9 @@ registerHooks({
   resolve(specifier, context, next) {
     if (!specifier.startsWith('@/')) return next(specifier, context)
     const base = specifier.slice(2)
-    const file = ['.ts', '/index.ts', ''].map((ext) => new URL(base + ext, src)).find((url) => existsSync(url) && !url.pathname.endsWith('/'))
+    const file = ['.ts', '/index.ts', '']
+      .map((ext) => new URL(base + ext, src))
+      .find((url) => existsSync(url) && !url.pathname.endsWith('/'))
     return next(file ? pathToFileURL(file.pathname).href : specifier, context)
   }
 })

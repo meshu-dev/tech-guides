@@ -7,7 +7,8 @@ import type { Post, Property } from '@/lib/types'
 // Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
 const token = process.env.NOTION_TOKEN ?? import.meta.env?.NOTION_TOKEN
 // Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
-const databaseId = (process.env.NOTION_DATABASE_ID ?? import.meta.env?.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
+const databaseId =
+  (process.env.NOTION_DATABASE_ID ?? import.meta.env?.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
 
 function client() {
   if (!token || !databaseId) {
@@ -28,9 +29,7 @@ const slugify = (text: string) =>
 function toPost(page: PageObjectResponse): Post {
   const properties = Object.entries(page.properties)
   const find = <T extends Property['type']>(name: string, type: T) =>
-    properties.find(([key, value]) => key.toLowerCase() === name && value.type === type)?.[1] as
-      | Extract<Property, { type: T }>
-      | undefined
+    properties.find(([key, value]) => key.toLowerCase() === name && value.type === type)?.[1] as Extract<Property, { type: T }> | undefined
 
   const titleProperty = properties.find(([, value]) => value.type === 'title')?.[1] as Extract<Property, { type: 'title' }> | undefined
   const title = titleProperty ? plain(titleProperty.title) : 'Untitled'

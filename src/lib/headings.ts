@@ -2,7 +2,12 @@ const heading = /<h([1-6])>([\s\S]*?)<\/h\1>/g
 const contentsMarker = '<!--contents-->'
 
 const decode = (text: string) =>
-  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
 
 const textOf = (html: string) => decode(html.replace(/<[^>]+>/g, '')).trim()
 

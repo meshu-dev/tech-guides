@@ -54,16 +54,15 @@ export function imageStore(): ImageStore {
     R2_BUCKET: process.env.R2_BUCKET ?? import.meta.env.R2_BUCKET,
     R2_PUBLIC_URL: process.env.R2_PUBLIC_URL ?? import.meta.env.R2_PUBLIC_URL
   }
-  const missing = Object.entries(settings).filter(([, value]) => !value).map(([name]) => name)
+  const missing = Object.entries(settings)
+    .filter(([, value]) => !value)
+    .map(([name]) => name)
   if (missing.length > 0) throw new Error(`Set ${missing.join(', ')} to store images in R2 (see .env.example)`)
 
   const bucket = settings.R2_BUCKET!
   const publicUrl = settings.R2_PUBLIC_URL!.replace(/\/+$/, '')
   // R2_ENDPOINT is only for pointing tests at a fake S3 server
-  const endpoint =
-    process.env.R2_ENDPOINT ??
-    import.meta.env.R2_ENDPOINT ??
-    `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+  const endpoint = process.env.R2_ENDPOINT ?? import.meta.env.R2_ENDPOINT ?? `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
 
   const s3 = new S3Client({
     region: 'auto',
@@ -98,7 +97,14 @@ export function imageStore(): ImageStore {
     const body = Buffer.from(await response.arrayBuffer())
     if (body.length > MAX_BYTES) throw new Error(`larger than ${MAX_BYTES / 1024 / 1024} MB`)
 
-    const extension = extensions[type] ?? new URL(url).pathname.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') ?? 'img'
+    const extension =
+      extensions[type] ??
+      new URL(url).pathname
+        .split('.')
+        .pop()
+        ?.toLowerCase()
+        .replace(/[^a-z0-9]/g, '') ??
+      'img'
     const key = `images/${createHash('sha256').update(body).digest('hex').slice(0, 32)}.${extension}`
 
     const found = await exists(key)
@@ -136,7 +142,10 @@ export function imageStore(): ImageStore {
             } catch (error) {
               // Keep the Notion link for this one; the next sync tries again
               summary.failed++
-              console.warn(`[images] could not copy ${new URL(url).origin}${new URL(url).pathname}:`, error instanceof Error ? error.message : error)
+              console.warn(
+                `[images] could not copy ${new URL(url).origin}${new URL(url).pathname}:`,
+                error instanceof Error ? error.message : error
+              )
             }
           })
         )

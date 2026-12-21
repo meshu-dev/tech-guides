@@ -10,10 +10,7 @@ export const filter = $state({
 })
 
 export function matches(title: string, category: string) {
-  return (
-    (filter.category === 'All' || category === filter.category) &&
-    title.toLowerCase().includes(filter.q.trim().toLowerCase())
-  )
+  return (filter.category === 'All' || category === filter.category) && title.toLowerCase().includes(filter.q.trim().toLowerCase())
 }
 
 /** The title split around the first match for the search, so the match can be marked */

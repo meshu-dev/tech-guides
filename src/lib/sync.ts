@@ -39,7 +39,9 @@ async function run(): Promise<SyncResult> {
   const pages = await fetchPosts()
 
   const stored = new Map(
-    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, notionEditedAt: posts.notionEditedAt }).from(posts)).map((row) => [row.id, row])
+    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, notionEditedAt: posts.notionEditedAt }).from(posts)).map(
+      (row) => [row.id, row]
+    )
   )
 
   // Only pages that are new or were edited since the last sync need their content fetched again
@@ -71,7 +73,15 @@ async function run(): Promise<SyncResult> {
   db.transaction((tx) => {
     // A Notion database with no pages is more likely a failed request than an emptied blog, so keep what is stored
     if (pages.length > 0) {
-      removed = tx.delete(posts).where(notInArray(posts.id, pages.map((page) => page.id))).run().changes
+      removed = tx
+        .delete(posts)
+        .where(
+          notInArray(
+            posts.id,
+            pages.map((page) => page.id)
+          )
+        )
+        .run().changes
     }
 
     for (const page of pages) {
@@ -87,7 +97,10 @@ async function run(): Promise<SyncResult> {
         notionEditedAt: page.editedAt,
         syncedAt: new Date()
       }
-      tx.insert(posts).values({ id: page.id, ...row }).onConflictDoUpdate({ target: posts.id, set: row }).run()
+      tx.insert(posts)
+        .values({ id: page.id, ...row })
+        .onConflictDoUpdate({ target: posts.id, set: row })
+        .run()
     }
   })
 
