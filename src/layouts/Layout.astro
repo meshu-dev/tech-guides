@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css'
 import Sidebar from '../components/Sidebar.astro'
-import { getPosts } from '../lib/notion'
+import { getPosts } from '../lib/posts'
 
 type Props = { title: string; description?: string }
 const { title, description } = Astro.props

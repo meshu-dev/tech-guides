@@ -48,17 +48,6 @@ function toPost(page: PageObjectResponse): Post {
   }
 }
 
-let cached: Promise<Post[]> | undefined
-
-/**
- * Published posts, newest first. Every page of the site asks for the list (the sidebar shows category counts), so a
- * build fetches it once. The dev server fetches it each time so edits in Notion show up on reload.
- */
-export function getPosts(): Promise<Post[]> {
-  if (import.meta.env.DEV) return fetchPosts()
-  return (cached ??= fetchPosts())
-}
-
 /** Fetches the list from Notion, newest first. If the database has a "Published" checkbox only ticked posts are returned, otherwise every page is. */
 export async function fetchPosts(): Promise<Post[]> {
   const notion = client()
@@ -114,9 +103,4 @@ const contentsBlock = /<table_of_contents\b[^>]*\/>/g
 export function markdownToHtml(markdown: string): string {
   const cleaned = markdown.replace(emptyTags, '').replace(contentsBlock, '\n<!--contents-->\n')
   return structureHeadings(marked.parse(cleaned, { async: false }))
-}
-
-/** The post's content as HTML. */
-export async function getPostHtml(id: string): Promise<string> {
-  return markdownToHtml(await getPostMarkdown(id))
 }
