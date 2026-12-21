@@ -25,3 +25,6 @@ data/
 
 # jetbrains setting folder
 .idea/
+
+# test coverage
+coverage/

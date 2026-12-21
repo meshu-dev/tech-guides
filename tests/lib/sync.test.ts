@@ -1,0 +1,251 @@
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { eq } from 'drizzle-orm'
+import { db } from '@/db'
+import { posts } from '@/db/schema'
+import type { Post } from '@/lib/types'
+
+const mocks = vi.hoisted(() => ({
+  fetchPosts: vi.fn(),
+  getPostMarkdown: vi.fn(),
+  imageStore: vi.fn(),
+  hasUnstoredImages: vi.fn(),
+  store: vi.fn()
+}))
+
+vi.mock('@/lib/notion', () => ({
+  fetchPosts: mocks.fetchPosts,
+  getPostMarkdown: mocks.getPostMarkdown,
+  markdownToHtml: (markdown: string) => `<p>${markdown}</p>`
+}))
+vi.mock('@/lib/images', () => ({ imageStore: mocks.imageStore }))
+
+const { isSyncing, syncPosts } = await import('@/lib/sync')
+
+const page = (id: string, overrides: Partial<Post> = {}): Post => ({
+  id,
+  title: `Guide ${id}`,
+  slug: `guide-${id}`,
+  date: '2026-01-01',
+  category: 'Dev',
+  summary: `About ${id}`,
+  url: `https://notion.test/${id}`,
+  editedAt: '2026-02-02T00:00:00.000Z',
+  ...overrides
+})
+
+const stored = () => db.select().from(posts).all()
+
+beforeEach(() => {
+  db.delete(posts).run()
+  mocks.fetchPosts.mockReset().mockResolvedValue([])
+  mocks.getPostMarkdown.mockReset().mockImplementation(async (id: string) => `markdown of ${id}`)
+  mocks.hasUnstoredImages.mockReset().mockReturnValue(false)
+  mocks.store.mockReset().mockImplementation(async (markdown: string) => ({
+    markdown: `${markdown} (images stored)`,
+    summary: { uploaded: 1, reused: 2, failed: 0 }
+  }))
+  mocks.imageStore.mockReset().mockReturnValue({ hasUnstoredImages: mocks.hasUnstoredImages, store: mocks.store })
+})
+
+describe('syncPosts', () => {
+  it('stores new pages with their markdown and html', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ total: 2, created: 2, updated: 0, unchanged: 0, removed: 0, contentFetched: 2 })
+    expect(result.images).toEqual({ uploaded: 2, reused: 4, failed: 0 })
+    expect(typeof result.seconds).toBe('number')
+
+    const [a] = await db.select().from(posts).where(eq(posts.id, 'a'))
+    expect(a).toMatchObject({
+      title: 'Guide a',
+      slug: 'guide-a',
+      category: 'Dev',
+      date: '2026-01-01',
+      summary: 'About a',
+      url: 'https://notion.test/a',
+      markdown: 'markdown of a (images stored)',
+      html: '<p>markdown of a (images stored)</p>',
+      notionEditedAt: '2026-02-02T00:00:00.000Z'
+    })
+    expect(a.syncedAt).toBeInstanceOf(Date)
+  })
+
+  it('stops before changing anything when the image settings are missing', async () => {
+    // Arrange
+    mocks.imageStore.mockImplementation(() => {
+      throw new Error('Set R2_BUCKET to store images in R2')
+    })
+
+    // Act
+    const result = syncPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow('R2_BUCKET')
+    expect(mocks.fetchPosts).not.toHaveBeenCalled()
+  })
+
+  it('does not fetch content again for pages that have not changed', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    mocks.getPostMarkdown.mockClear()
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ created: 0, updated: 0, unchanged: 1, contentFetched: 0 })
+    expect(mocks.getPostMarkdown).not.toHaveBeenCalled()
+    expect(stored()[0].markdown).toBe('markdown of a (images stored)')
+  })
+
+  it('fetches again and updates a page edited in Notion', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([page('a', { title: 'Renamed', editedAt: '2026-03-03T00:00:00.000Z' })])
+    mocks.getPostMarkdown.mockResolvedValue('new text')
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ created: 0, updated: 1, unchanged: 0, contentFetched: 1 })
+    expect(stored()[0]).toMatchObject({
+      title: 'Renamed',
+      markdown: 'new text (images stored)',
+      notionEditedAt: '2026-03-03T00:00:00.000Z'
+    })
+  })
+
+  it('tries again for a page whose images were not all copied', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    mocks.hasUnstoredImages.mockReturnValue(true)
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ updated: 1, contentFetched: 1 })
+  })
+
+  it('fetches content for a stored row that has none yet', async () => {
+    // Arrange
+    db.insert(posts)
+      .values({ id: 'a', title: 'A', slug: 'guide-a', url: 'u', markdown: null, html: null, notionEditedAt: '2026-02-02T00:00:00.000Z' })
+      .run()
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ created: 0, updated: 1 })
+    expect(stored()[0].html).toContain('markdown of a')
+  })
+
+  it('also fills in a row that has markdown but no html', async () => {
+    // Arrange
+    db.insert(posts)
+      .values({ id: 'a', title: 'A', slug: 'guide-a', url: 'u', markdown: 'text', html: null, notionEditedAt: '2026-02-02T00:00:00.000Z' })
+      .run()
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ updated: 1 })
+  })
+
+  it('removes guides that are no longer in Notion', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ removed: 1, unchanged: 1 })
+    expect(stored().map((row) => row.id)).toEqual(['a'])
+  })
+
+  it('keeps what is stored when Notion returns no pages', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ total: 0, removed: 0 })
+    expect(stored()).toHaveLength(1)
+  })
+
+  it('handles more pages than it fetches at once', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue(Array.from({ length: 8 }, (_, i) => page(`p${i}`)))
+    let active = 0
+    let peak = 0
+    mocks.getPostMarkdown.mockImplementation(async (id: string) => {
+      active++
+      peak = Math.max(peak, active)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      active--
+      return `markdown of ${id}`
+    })
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result.created).toBe(8)
+    expect(peak).toBeLessThanOrEqual(3)
+    expect(stored()).toHaveLength(8)
+  })
+
+  it('shares one sync between callers that overlap', async () => {
+    // Arrange
+    let release!: (pages: Post[]) => void
+    mocks.fetchPosts.mockReturnValue(new Promise<Post[]>((resolve) => (release = resolve)))
+
+    // Act
+    const first = syncPosts()
+    const second = syncPosts()
+    const runningDuring = isSyncing()
+    release([page('a')])
+    await first
+
+    // Assert
+    expect(second).toBe(first)
+    expect(runningDuring).toBe(true)
+    expect(mocks.fetchPosts).toHaveBeenCalledOnce()
+    expect(isSyncing()).toBe(false)
+  })
+
+  it('can sync again after a failure', async () => {
+    // Arrange
+    mocks.fetchPosts.mockRejectedValueOnce(new Error('Notion is down'))
+    const failed = syncPosts()
+    await expect(failed).rejects.toThrow('Notion is down')
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(isSyncing()).toBe(false)
+    expect(result.created).toBe(1)
+  })
+})

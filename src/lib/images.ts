@@ -97,14 +97,12 @@ export function imageStore(): ImageStore {
     const body = Buffer.from(await response.arrayBuffer())
     if (body.length > MAX_BYTES) throw new Error(`larger than ${MAX_BYTES / 1024 / 1024} MB`)
 
-    const extension =
-      extensions[type] ??
-      new URL(url).pathname
-        .split('.')
-        .pop()
-        ?.toLowerCase()
-        .replace(/[^a-z0-9]/g, '') ??
-      'img'
+    const fromAddress = new URL(url).pathname
+      .split('.')
+      .pop()
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const extension = extensions[type] ?? (fromAddress || 'img')
     const key = `images/${createHash('sha256').update(body).digest('hex').slice(0, 32)}.${extension}`
 
     const found = await exists(key)

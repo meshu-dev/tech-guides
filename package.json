@@ -11,6 +11,8 @@
     "lint": "vp check --no-fmt",
     "fmt": "vp fmt",
     "format:check": "vp fmt --check",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --import ./scripts/alias.mjs src/db/seed.ts",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "vite-plus": "1.11.1"
   },
