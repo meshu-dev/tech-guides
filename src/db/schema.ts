@@ -13,11 +13,11 @@ export const posts = sqliteTable(
   {
     /** The Notion page ID */
     id: text('id').primaryKey(),
-    title: text('title').notNull(),
-    slug: text('slug').notNull().unique(),
     categoryId: integer('category_id')
       .notNull()
       .references(() => categories.id),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
     /** The guide's date as YYYY-MM-DD */
     date: text('date'),
     summary: text('summary').notNull().default(''),

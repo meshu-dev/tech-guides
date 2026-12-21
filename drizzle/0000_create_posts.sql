@@ -6,9 +6,9 @@ CREATE TABLE `categories` (
 CREATE UNIQUE INDEX `categories_name_unique` ON `categories` (`name`);--> statement-breakpoint
 CREATE TABLE `posts` (
 	`id` text PRIMARY KEY NOT NULL,
+	`category_id` integer NOT NULL,
 	`title` text NOT NULL,
 	`slug` text NOT NULL,
-	`category_id` integer NOT NULL,
 	`date` text,
 	`summary` text DEFAULT '' NOT NULL,
 	`url` text NOT NULL,
