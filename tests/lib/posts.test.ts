@@ -79,6 +79,21 @@ describe('getPosts', () => {
     expect(result.map((post) => post.id)).toEqual(['b', 'a', 'old'])
   })
 
+  it('shows the category with a capital first letter without changing the stored one', async () => {
+    // Arrange
+    db.insert(categories).values({ id: 2, name: 'home lab' }).run()
+    db.insert(posts)
+      .values(row('x', { categoryId: 2 }))
+      .run()
+
+    // Act
+    const [post] = await getPosts()
+
+    // Assert
+    expect(post.category).toBe('Home lab')
+    expect(db.select().from(categories).all()).toContainEqual({ id: 2, name: 'home lab' })
+  })
+
   it('returns the details the pages need', async () => {
     // Arrange
     db.insert(posts)

@@ -6,3 +6,6 @@ export const formatDate = format({ day: 'numeric', month: 'short', year: 'numeri
 
 /** Dec 2026 */
 export const formatMonth = format({ month: 'short', year: 'numeric' })
+
+/** dev -> Dev. Only the first character changes, so Home Lab stays Home Lab. */
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

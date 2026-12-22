@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatDate, formatMonth } from '@/lib/format'
+import { capitalize, formatDate, formatMonth } from '@/lib/format'
 
 describe('formatDate', () => {
   it('writes the day, short month and year', () => {
@@ -35,5 +35,29 @@ describe('formatMonth', () => {
 
     // Assert
     expect(result).toBe('Dec 2026')
+  })
+})
+
+describe('capitalize', () => {
+  it('turns the first character into a capital', () => {
+    // Arrange
+    const text = 'dev'
+
+    // Act
+    const result = capitalize(text)
+
+    // Assert
+    expect(result).toBe('Dev')
+  })
+
+  it('leaves the other characters and an empty text alone', () => {
+    // Arrange
+    const texts = ['home Lab', 'Tech', '']
+
+    // Act
+    const results = texts.map(capitalize)
+
+    // Assert
+    expect(results).toEqual(['Home Lab', 'Tech', ''])
   })
 })

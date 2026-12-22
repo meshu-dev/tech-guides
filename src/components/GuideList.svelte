@@ -26,7 +26,7 @@
       <span class="flex items-center gap-3 font-mono text-[13px] text-muted tabular-nums">
         <!-- The category chip only shows in the All list, where it is the one thing that tells the guides apart -->
         {#if filter.category === 'All'}
-          <em class="min-w-[4.6rem] rounded border border-rule bg-panel px-2 py-px text-center font-medium not-italic text-ink">
+          <em class="min-w-[4.6rem] rounded border border-rule bg-panel px-2 py-px text-center font-medium not-italic text-ink lowercase">
             {guide.category}
           </em>
         {/if}
