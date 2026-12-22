@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b45976ed-bab3-4e5d-bdae-a0256272099d",
+  "id": "49856b0e-ecc5-4054-84d3-ff828d60ed8c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "categories": {
@@ -102,7 +102,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "''"
+          "default": "'Not started'"
         },
         "published_at": {
           "name": "published_at",
@@ -167,7 +167,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "posts_status_check": {
+          "name": "posts_status_check",
+          "value": "\"posts\".\"status\" in ('Not started', 'In progress', 'Done')"
+        }
+      }
     }
   },
   "views": {},

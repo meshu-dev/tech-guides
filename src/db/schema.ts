@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { postStatuses, PostStatus } from '@/lib/enums'
+import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /** What a guide is about, e.g. Dev or Home Lab. A guide belongs to one category. */
 export const categories = sqliteTable('categories', {
@@ -25,8 +26,8 @@ export const posts = sqliteTable(
     markdown: text('markdown'),
     /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */
     html: text('html'),
-    /** The guide's status as set in Notion, e.g. Published */
-    status: text('status').notNull().default(''),
+    /** The guide's status as set in Notion */
+    status: text('status', { enum: postStatuses }).notNull().default(PostStatus.NotStarted),
     /** The day the guide was published, as YYYY-MM-DD */
     publishedAt: text('published_at'),
     /** When the guide was first stored */
@@ -36,7 +37,11 @@ export const posts = sqliteTable(
     /** When the guide was last edited in Notion. The sync compares it with Notion's time to tell whether the stored copy is out of date. */
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
-  (table) => [index('posts_date_idx').on(table.date), index('posts_category_id_idx').on(table.categoryId)]
+  (table) => [
+    index('posts_date_idx').on(table.date),
+    index('posts_category_id_idx').on(table.categoryId),
+    check('posts_status_check', sql`${table.status} in (${sql.raw(postStatuses.map((status) => `'${status}'`).join(', '))})`)
+  ]
 )
 
 export type CategoryRow = typeof categories.$inferSelect

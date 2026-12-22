@@ -1,6 +1,7 @@
 import type { SQL } from 'drizzle-orm'
 import { db } from '@/db'
 import { addCategory, categoryId } from '@/db/categories'
+import { PostStatus } from '@/lib/enums'
 import { posts, type NewPostRow } from '@/db/schema'
 import { markdownToHtml } from '@/lib/notion'
 import seedGuides from '@/db/seed.json' with { type: 'json' }
@@ -19,7 +20,7 @@ const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = g
   slug: guide.slug,
   categoryId: categoryId(guide.category),
   date: guide.date,
-  status: 'Published',
+  status: PostStatus.Done,
   publishedAt: guide.date,
   summary: guide.summary,
   markdown: guide.markdown,

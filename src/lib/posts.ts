@@ -1,10 +1,11 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
+import { PostStatus } from '@/lib/enums'
 import { categories, posts, type PostRow } from '@/db/schema'
 import type { Post } from '@/lib/types'
 
 /**
- * The guides the site shows come from the posts table. Notion is only read by the sync (POST /api/sync),
+ * The guides the site shows come from the posts table, and only those with the status Done. Notion is only read by the sync (POST /api/sync),
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
 
@@ -30,8 +31,10 @@ export async function getPosts(): Promise<Post[]> {
     .select({ post: posts, category: categories.name })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
+    .where(eq(posts.status, PostStatus.Done))
     .orderBy(desc(posts.date), desc(posts.title))
-  if (rows.length === 0) throw new Error(`There are no guides in the database yet. ${syncHint}`)
+  if (rows.length === 0)
+    throw new Error(`There are no finished guides in the database yet (only guides with the status Done are shown). ${syncHint}`)
 
   return rows.map(toPost)
 }
@@ -42,7 +45,7 @@ export async function getPostBySlug(slug: string): Promise<Post | undefined> {
     .select({ post: posts, category: categories.name })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
-    .where(eq(posts.slug, slug))
+    .where(and(eq(posts.slug, slug), eq(posts.status, PostStatus.Done)))
   return row && toPost(row)
 }
 

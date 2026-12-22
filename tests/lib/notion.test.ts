@@ -54,7 +54,7 @@ const full = (id: string, title: string, extra: Record<string, unknown> = {}) =>
   page(id, {
     Name: { type: 'title', title: text(title) },
     URL: { type: 'url', url: null },
-    Status: { type: 'status', status: { name: 'Published' } },
+    Status: { type: 'status', status: { name: 'Done' } },
     Date: { type: 'date', date: { start: '2026-03-04' } },
     Category: { type: 'select', select: { name: 'Dev' } },
     Summary: { type: 'rich_text', rich_text: text('About ' + title) },
@@ -161,7 +161,7 @@ describe('fetchPosts', () => {
       date: '2026-03-04',
       publishedAt: '2026-03-04',
       category: 'Dev',
-      status: 'Published',
+      status: 'Done',
       summary: 'About New',
       editedAt: '2026-02-02T10:00:00.000Z'
     })
@@ -228,11 +228,24 @@ describe('fetchPosts', () => {
     expect(post.slug).toBe('my-guide')
   })
 
-  it('reads the status from a select property and leaves it empty when there is none', async () => {
+  it('reads the status from a select property', async () => {
+    // Arrange
+    notion.results = [full('a', 'A', { Status: { type: 'select', select: { name: 'In progress' } } })]
+    const { fetchPosts } = await load()
+
+    // Act
+    const [post] = await fetchPosts()
+
+    // Assert
+    expect(post.status).toBe('In progress')
+  })
+
+  it('treats a missing or unknown status as Not started', async () => {
     // Arrange
     notion.results = [
-      full('a', 'A', { Status: { type: 'select', select: { name: 'Draft' } } }),
-      page('b', { Name: { type: 'title', title: text('B') } })
+      full('a', 'A', { Status: { type: 'status', status: { name: 'Archived' } } }),
+      full('b', 'B', { Status: { type: 'status', status: null } }),
+      page('c', { Name: { type: 'title', title: text('C') } })
     ]
     const { fetchPosts } = await load()
 
@@ -240,7 +253,7 @@ describe('fetchPosts', () => {
     const posts = await fetchPosts()
 
     // Assert
-    expect(Object.fromEntries(posts.map((post) => [post.id, post.status]))).toEqual({ a: 'Draft', b: '' })
+    expect(posts.map((post) => post.status)).toEqual(['Not started', 'Not started', 'Not started'])
   })
 
   it('falls back to the page id when the title has no usable characters', async () => {

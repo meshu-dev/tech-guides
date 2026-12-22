@@ -1,6 +1,7 @@
 import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { marked } from 'marked'
+import { PostStatus, postStatuses } from '@/lib/enums'
 import { structureHeadings } from '@/lib/headings'
 import type { Post, Property } from '@/lib/types'
 
@@ -38,7 +39,8 @@ function toPost(page: PageObjectResponse): Post {
   // A whole address (https://site/my-guide) gives its last part
   const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
   const date = find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10)
-  const status = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name ?? ''
+  const statusName = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name
+  const status = postStatuses.find((known) => known === statusName) ?? PostStatus.NotStarted
 
   return {
     id: page.id,

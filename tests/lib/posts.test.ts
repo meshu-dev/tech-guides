@@ -9,7 +9,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   slug: `guide-${id}`,
   categoryId: 1,
   date: '2026-01-01',
-  status: 'Published',
+  status: 'Done',
   publishedAt: '2026-01-01',
   summary: '',
   markdown: '# Hi',
@@ -33,7 +33,33 @@ describe('getPosts', () => {
     const result = getPosts()
 
     // Assert
-    await expect(result).rejects.toThrow(/no guides in the database yet.*POST <site>\/api\/sync/)
+    await expect(result).rejects.toThrow(/no finished guides in the database yet.*POST <site>\/api\/sync/)
+  })
+
+  it('only returns guides that are Done', async () => {
+    // Arrange
+    db.insert(posts)
+      .values([row('Done'), row('started', { status: 'Not started' }), row('writing', { status: 'In progress' })])
+      .run()
+
+    // Act
+    const result = await getPosts()
+
+    // Assert
+    expect(result.map((post) => post.id)).toEqual(['Done'])
+  })
+
+  it('says no guides are finished when every guide is still being written', async () => {
+    // Arrange
+    db.insert(posts)
+      .values(row('a', { status: 'In progress' }))
+      .run()
+
+    // Act
+    const result = getPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow(/no finished guides/)
   })
 
   it('returns guides newest first, then by title in reverse', async () => {
@@ -70,7 +96,7 @@ describe('getPosts', () => {
         slug: 'guide-x',
         date: '2026-01-01',
         category: 'Dev',
-        status: 'Published',
+        status: 'Done',
         publishedAt: '2026-01-01',
         summary: 'About x',
         editedAt: '2026-01-02T00:00:00.000Z'
@@ -91,6 +117,19 @@ describe('getPostBySlug', () => {
 
     // Assert
     expect(post).toMatchObject({ id: 'b', title: 'Guide b', slug: 'guide-b' })
+  })
+
+  it('returns nothing for a guide that is not Done', async () => {
+    // Arrange
+    db.insert(posts)
+      .values(row('a', { status: 'In progress' }))
+      .run()
+
+    // Act
+    const post = await getPostBySlug('guide-a')
+
+    // Assert
+    expect(post).toBeUndefined()
   })
 
   it('returns nothing when no guide has that address', async () => {

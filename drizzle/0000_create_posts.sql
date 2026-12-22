@@ -13,11 +13,12 @@ CREATE TABLE `posts` (
 	`summary` text DEFAULT '' NOT NULL,
 	`markdown` text,
 	`html` text,
-	`status` text DEFAULT '' NOT NULL,
+	`status` text DEFAULT 'Not started' NOT NULL,
 	`published_at` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer NOT NULL,
-	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "posts_status_check" CHECK("posts"."status" in ('Not started', 'In progress', 'Done'))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);--> statement-breakpoint

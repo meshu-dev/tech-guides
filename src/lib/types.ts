@@ -1,4 +1,5 @@
 import type { PageObjectResponse } from '@notionhq/client'
+import type { PostStatus } from '@/lib/enums'
 
 export type Post = {
   id: string
@@ -8,8 +9,8 @@ export type Post = {
   /** The day the guide was published (YYYY-MM-DD) */
   publishedAt: string | null
   category: string
-  /** The Notion Status property, or empty when the database has none */
-  status: string
+  /** The Notion Status property. A guide without one, or with a status we do not know, is Not started. */
+  status: PostStatus
   summary: string
   /** When the page was last edited in Notion */
   editedAt: string
