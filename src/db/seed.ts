@@ -19,8 +19,9 @@ const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = g
   slug: guide.slug,
   categoryId: categoryId(guide.category),
   date: guide.date,
+  status: 'Published',
+  publishedAt: guide.date,
   summary: guide.summary,
-  url: `https://www.notion.so/${guide.slug}`,
   markdown: guide.markdown,
   html: markdownToHtml(guide.markdown),
   updatedAt: new Date(`${guide.date}T09:00:00.000Z`)

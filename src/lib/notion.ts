@@ -33,16 +33,22 @@ function toPost(page: PageObjectResponse): Post {
 
   const titleProperty = properties.find(([, value]) => value.type === 'title')?.[1] as Extract<Property, { type: 'title' }> | undefined
   const title = titleProperty ? plain(titleProperty.title) : 'Untitled'
-  const slug = slugify(plain(find('slug', 'rich_text')?.rich_text ?? [])) || slugify(title) || page.id
+  // The slug comes from the URL property (a URL or text property), then the title
+  const urlProperty = find('url', 'url')?.url ?? plain(find('url', 'rich_text')?.rich_text ?? [])
+  // A whole address (https://site/my-guide) gives its last part
+  const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
+  const date = find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10)
+  const status = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name ?? ''
 
   return {
     id: page.id,
     title,
     slug,
-    date: find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10),
+    date,
+    publishedAt: date,
     category: find('category', 'select')?.select?.name ?? 'Misc',
+    status,
     summary: plain(find('summary', 'rich_text')?.rich_text ?? []),
-    url: page.url,
     editedAt: page.last_edited_time
   }
 }

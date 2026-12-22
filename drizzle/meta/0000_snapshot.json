@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "742e4c46-5cba-4626-9528-68600c1b7207",
+  "id": "b45976ed-bab3-4e5d-bdae-a0256272099d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "categories": {
@@ -82,13 +82,6 @@
           "autoincrement": false,
           "default": "''"
         },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "markdown": {
           "name": "markdown",
           "type": "text",
@@ -98,6 +91,21 @@
         },
         "html": {
           "name": "html",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "published_at": {
+          "name": "published_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

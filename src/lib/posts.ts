@@ -16,8 +16,9 @@ const toPost = ({ post: row, category }: PostWithCategory): Post => ({
   slug: row.slug,
   date: row.date,
   category,
+  status: row.status,
+  publishedAt: row.publishedAt,
   summary: row.summary,
-  url: row.url,
   editedAt: row.updatedAt.toISOString()
 })
 

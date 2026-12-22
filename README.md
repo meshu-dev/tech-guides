@@ -57,7 +57,8 @@ Database properties (names are not case sensitive):
 | --- | --- | --- |
 | Name (any title property) | Title | Post title |
 | Published | Checkbox | Only ticked posts are built |
-| Slug | Text | Optional; defaults to the title as a slug |
+| URL | URL or text | Optional; the guide's address, defaults to the title as a slug |
+| Status | Status or select | Optional; stored as the guide's status |
 | Date | Date | Optional; newest first |
 | Summary | Text | Optional; shown on the home page |
 
@@ -80,8 +81,8 @@ One-time setup:
 1. Create the database and note its ID: `npx cf d1 create --name tech-guides`
 2. Make an R2 bucket and turn on public access for it (an r2.dev address or a custom domain).
 3. In a GitHub environment named **Production**, add
-   - Secrets: `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template, plus D1 edit), `CLOUDFLARE_ACCOUNT_ID`, `NOTION_TOKEN`, `WEBHOOK_SECRET`
-   - Variables: `D1_DATABASE_ID`, `NOTION_DATABASE_ID`, `R2_BUCKET` (the bucket's name), `R2_PUBLIC_URL`
+   - Secrets: `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template, plus D1 edit), `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `NOTION_TOKEN`, `NOTION_DATABASE_ID`, `WEBHOOK_SECRET`
+   - Variables: `R2_BUCKET` (the bucket's name), `R2_PUBLIC_URL`
 
 To try the Cloudflare build on your own machine, put `NOTION_TOKEN` and `WEBHOOK_SECRET` in a `.dev.vars` file, set `DEPLOY_TARGET=cloudflare`, `D1_DATABASE_ID` (any UUID) and the variables above, then run `npx cf d1 migrations apply "$D1_DATABASE_ID" --local --dir drizzle`, `npm run build:cloudflare` and `npx astro preview`.
 

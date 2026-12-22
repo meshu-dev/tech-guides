@@ -91,8 +91,9 @@ async function run(): Promise<SyncResult> {
       slug: page.slug,
       categoryId: categoryId(page.category),
       date: page.date,
+      status: page.status,
+      publishedAt: page.publishedAt,
       summary: page.summary,
-      url: page.url,
       markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
       html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
       updatedAt: new Date(page.editedAt)

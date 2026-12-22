@@ -50,8 +50,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Read by cloudflare.config.ts and astro.config.mjs
       DEPLOY_TARGET: cloudflare
-      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
-      NOTION_DATABASE_ID: ${{ vars.NOTION_DATABASE_ID }}
+      D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+      NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
       R2_BUCKET: ${{ vars.R2_BUCKET }}
       R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
       # Secrets are only declared on the Worker when they are set here
@@ -78,6 +78,7 @@ jobs:
         run: |
           printf '%s\n' \
             'NOTION_TOKEN=${NOTION_TOKEN}' \
+            'NOTION_DATABASE_ID=${NOTION_DATABASE_ID}' \
             'WEBHOOK_SECRET=${WEBHOOK_SECRET}' > "$RUNNER_TEMP/secrets.env"
           npx cf deploy --prebuilt --mode production --secrets-file "$RUNNER_TEMP/secrets.env" \
             --message "$(git log -1 --pretty=%s)" --tag "${GITHUB_REF_NAME}"

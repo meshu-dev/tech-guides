@@ -27,8 +27,9 @@ const page = (id: string, overrides: Partial<Post> = {}): Post => ({
   slug: `guide-${id}`,
   date: '2026-01-01',
   category: 'Dev',
+  status: 'Published',
+  publishedAt: '2026-01-01',
   summary: `About ${id}`,
-  url: `https://notion.test/${id}`,
   editedAt: '2026-02-02T00:00:00.000Z',
   ...overrides
 })
@@ -66,8 +67,9 @@ describe('syncPosts', () => {
       title: 'Guide a',
       slug: 'guide-a',
       date: '2026-01-01',
+      status: 'Published',
+      publishedAt: '2026-01-01',
       summary: 'About a',
-      url: 'https://notion.test/a',
       markdown: 'markdown of a (images stored)',
       html: '<p>markdown of a (images stored)</p>',
       updatedAt: new Date('2026-02-02T00:00:00.000Z')
@@ -181,7 +183,6 @@ describe('syncPosts', () => {
         categoryId: 1,
         title: 'A',
         slug: 'guide-a',
-        url: 'u',
         markdown: null,
         html: null,
         updatedAt: new Date('2026-02-02T00:00:00.000Z')
@@ -206,7 +207,6 @@ describe('syncPosts', () => {
         categoryId: 1,
         title: 'A',
         slug: 'guide-a',
-        url: 'u',
         markdown: 'text',
         html: null,
         updatedAt: new Date('2026-02-02T00:00:00.000Z')

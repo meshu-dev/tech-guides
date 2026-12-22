@@ -9,8 +9,9 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   slug: `guide-${id}`,
   categoryId: 1,
   date: '2026-01-01',
+  status: 'Published',
+  publishedAt: '2026-01-01',
   summary: '',
-  url: `https://notion.test/${id}`,
   markdown: '# Hi',
   html: '<h2>Hi</h2>',
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -69,8 +70,9 @@ describe('getPosts', () => {
         slug: 'guide-x',
         date: '2026-01-01',
         category: 'Dev',
+        status: 'Published',
+        publishedAt: '2026-01-01',
         summary: 'About x',
-        url: 'https://notion.test/x',
         editedAt: '2026-01-02T00:00:00.000Z'
       }
     ])

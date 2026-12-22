@@ -11,9 +11,10 @@ CREATE TABLE `posts` (
 	`slug` text NOT NULL,
 	`date` text,
 	`summary` text DEFAULT '' NOT NULL,
-	`url` text NOT NULL,
 	`markdown` text,
 	`html` text,
+	`status` text DEFAULT '' NOT NULL,
+	`published_at` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer NOT NULL,
 	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action

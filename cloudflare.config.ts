@@ -28,9 +28,8 @@ export default defineConfig({
       DB: bindings.d1({ id: databaseId }),
       // The bucket the guides' images are copied to, and where its files are served from
       BUCKET: bindings.r2({ name: process.env.R2_BUCKET }),
-      NOTION_DATABASE_ID: bindings.text(process.env.NOTION_DATABASE_ID ?? ''),
       ...settings('R2_PUBLIC_URL'),
-      ...secrets('NOTION_TOKEN', 'WEBHOOK_SECRET')
+      ...secrets('NOTION_TOKEN', 'NOTION_DATABASE_ID', 'WEBHOOK_SECRET')
     }
   }
 })

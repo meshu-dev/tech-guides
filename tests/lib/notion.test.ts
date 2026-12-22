@@ -53,7 +53,8 @@ function page(id: string, properties: Record<string, unknown>, created = '2026-0
 const full = (id: string, title: string, extra: Record<string, unknown> = {}) =>
   page(id, {
     Name: { type: 'title', title: text(title) },
-    Slug: { type: 'rich_text', rich_text: text('') },
+    URL: { type: 'url', url: null },
+    Status: { type: 'status', status: { name: 'Published' } },
     Date: { type: 'date', date: { start: '2026-03-04' } },
     Category: { type: 'select', select: { name: 'Dev' } },
     Summary: { type: 'rich_text', rich_text: text('About ' + title) },
@@ -158,9 +159,10 @@ describe('fetchPosts', () => {
       title: 'New',
       slug: 'new',
       date: '2026-03-04',
+      publishedAt: '2026-03-04',
       category: 'Dev',
+      status: 'Published',
       summary: 'About New',
-      url: 'https://notion.test/b',
       editedAt: '2026-02-02T10:00:00.000Z'
     })
     expect(notion.queries[0]).toEqual({ data_source_id: 'source-1' })
@@ -202,9 +204,9 @@ describe('fetchPosts', () => {
     expect(posts.map((post) => post.id)).toEqual(['a'])
   })
 
-  it('uses the Slug property when it is filled in', async () => {
+  it('uses the URL property when it is filled in', async () => {
     // Arrange
-    notion.results = [full('a', 'Some Title', { Slug: { type: 'rich_text', rich_text: text('My Custom Slug!') } })]
+    notion.results = [full('a', 'Some Title', { URL: { type: 'rich_text', rich_text: text('My Custom Slug!') } })]
     const { fetchPosts } = await load()
 
     // Act
@@ -212,6 +214,33 @@ describe('fetchPosts', () => {
 
     // Assert
     expect(post.slug).toBe('my-custom-slug')
+  })
+
+  it('takes the last part of a whole address in the URL property', async () => {
+    // Arrange
+    notion.results = [full('a', 'Some Title', { URL: { type: 'url', url: 'https://example.com/guides/My-Guide/' } })]
+    const { fetchPosts } = await load()
+
+    // Act
+    const [post] = await fetchPosts()
+
+    // Assert
+    expect(post.slug).toBe('my-guide')
+  })
+
+  it('reads the status from a select property and leaves it empty when there is none', async () => {
+    // Arrange
+    notion.results = [
+      full('a', 'A', { Status: { type: 'select', select: { name: 'Draft' } } }),
+      page('b', { Name: { type: 'title', title: text('B') } })
+    ]
+    const { fetchPosts } = await load()
+
+    // Act
+    const posts = await fetchPosts()
+
+    // Assert
+    expect(Object.fromEntries(posts.map((post) => [post.id, post.status]))).toEqual({ a: 'Draft', b: '' })
   })
 
   it('falls back to the page id when the title has no usable characters', async () => {

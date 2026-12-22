@@ -21,12 +21,14 @@ export const posts = sqliteTable(
     /** The guide's date as YYYY-MM-DD */
     date: text('date'),
     summary: text('summary').notNull().default(''),
-    /** The page's address in Notion */
-    url: text('url').notNull(),
     /** The page's content as markdown, exactly as Notion returns it. Empty until the content has been fetched. */
     markdown: text('markdown'),
     /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */
     html: text('html'),
+    /** The guide's status as set in Notion, e.g. Published */
+    status: text('status').notNull().default(''),
+    /** The day the guide was published, as YYYY-MM-DD */
+    publishedAt: text('published_at'),
     /** When the guide was first stored */
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
