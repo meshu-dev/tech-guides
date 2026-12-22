@@ -302,22 +302,6 @@ describe('fetchPosts', () => {
     // Assert
     expect(post.category).toBe('Misc')
   })
-
-  it('gives pages with the same title their own address', async () => {
-    // Arrange
-    notion.results = [
-      full('a', 'Same', { Date: { type: 'date', date: { start: '2026-03-03' } } }),
-      full('b', 'Same', { Date: { type: 'date', date: { start: '2026-03-02' } } }),
-      full('c', 'Same', { Date: { type: 'date', date: { start: '2026-03-01' } } })
-    ]
-    const { fetchPosts } = await load()
-
-    // Act
-    const posts = await fetchPosts()
-
-    // Assert
-    expect(posts.map((post) => post.slug)).toEqual(['same', 'same-2', 'same-3'])
-  })
 })
 
 describe('getPostMarkdown', () => {

@@ -77,18 +77,7 @@ export async function fetchPosts(): Promise<Post[]> {
     if (isFullPage(page)) pages.push(page)
   }
 
-  return withUniqueSlugs(pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')))
-}
-
-// Two pages can have the same title; the older one gets -2, -3, … so every post keeps its own address
-function withUniqueSlugs(posts: Post[]): Post[] {
-  const used = new Set<string>()
-  return posts.map((post) => {
-    let slug = post.slug
-    for (let n = 2; used.has(slug); n++) slug = `${post.slug}-${n}`
-    used.add(slug)
-    return { ...post, slug }
-  })
+  return pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
 }
 
 /** The post's content as markdown, straight from Notion's API. */
