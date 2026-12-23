@@ -30,7 +30,7 @@ const segments = splitCodeBlocks(html).map((segment) =>
 const commands = segments.filter((segment) => segment.type === 'code').length
 ---
 
-<Layout title={post.title} description={post.summary || undefined} rail={Boolean(contents)}>
+<Layout title={post.title} rail={Boolean(contents)}>
   <a href="/" class="mb-6 inline-block font-mono text-sm font-medium text-muted hover:text-accent">
     Back to guides
   </a>

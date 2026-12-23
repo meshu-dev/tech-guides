@@ -41,12 +41,14 @@ async function run(): Promise<SyncResult> {
   const pages = await fetchPosts()
 
   const stored = new Map(
-    (await db.select({ id: posts.id, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt }).from(posts)).map((row) => [
-      row.id,
-      row
-    ])
+    (
+      await db
+        .select({ notionPageId: posts.notionPageId, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt })
+        .from(posts)
+    ).map((row) => [row.notionPageId, row])
   )
 
+  // Guides are matched by the Notion page they came from (notion_page_id); each gets its own UUID as `id` when first stored
   // Only pages that are new or were edited since the last sync need their content fetched again
   const changed = pages.filter((page) => {
     const existing = stored.get(page.id)
@@ -79,7 +81,7 @@ async function run(): Promise<SyncResult> {
   const gone = pages.length > 0 ? [...stored.keys()].filter((id) => !inNotion.has(id)) : []
   // D1 allows 100 values in one statement, so the ids are removed a few at a time
   for (let i = 0; i < gone.length; i += DELETE_CHUNK) {
-    writes.push(db.delete(posts).where(inArray(posts.id, gone.slice(i, i + DELETE_CHUNK))))
+    writes.push(db.delete(posts).where(inArray(posts.notionPageId, gone.slice(i, i + DELETE_CHUNK))))
   }
 
   // A category has to exist before the guides that use it
@@ -93,17 +95,12 @@ async function run(): Promise<SyncResult> {
       date: page.date,
       status: page.status,
       publishedAt: page.publishedAt,
-      summary: page.summary,
+      notionPageId: page.id,
       markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
       html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
       updatedAt: new Date(page.editedAt)
     }
-    writes.push(
-      db
-        .insert(posts)
-        .values({ id: page.id, ...row })
-        .onConflictDoUpdate({ target: posts.id, set: row })
-    )
+    writes.push(db.insert(posts).values(row).onConflictDoUpdate({ target: posts.notionPageId, set: row }))
   }
   await batch(writes)
 

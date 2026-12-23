@@ -50,7 +50,6 @@ function toPost(page: PageObjectResponse): Post {
     publishedAt: date,
     category: find('category', 'select')?.select?.name ?? 'Misc',
     status,
-    summary: plain(find('summary', 'rich_text')?.rich_text ?? []),
     editedAt: page.last_edited_time
   }
 }

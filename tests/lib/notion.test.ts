@@ -57,7 +57,6 @@ const full = (id: string, title: string, extra: Record<string, unknown> = {}) =>
     Status: { type: 'status', status: { name: 'Done' } },
     Date: { type: 'date', date: { start: '2026-03-04' } },
     Category: { type: 'select', select: { name: 'Dev' } },
-    Summary: { type: 'rich_text', rich_text: text('About ' + title) },
     ...extra
   })
 
@@ -162,7 +161,6 @@ describe('fetchPosts', () => {
       publishedAt: '2026-03-04',
       category: 'Dev',
       status: 'Done',
-      summary: 'About New',
       editedAt: '2026-02-02T10:00:00.000Z'
     })
     expect(notion.queries[0]).toEqual({ data_source_id: 'source-1' })
@@ -277,7 +275,7 @@ describe('fetchPosts', () => {
     const [post] = await fetchPosts()
 
     // Assert
-    expect(post).toMatchObject({ title: 'Untitled', slug: 'untitled', date: '2026-05-06', category: 'Misc', summary: '' })
+    expect(post).toMatchObject({ title: 'Untitled', slug: 'untitled', date: '2026-05-06', category: 'Misc' })
   })
 
   it('uses the creation date when the Date property is empty', async () => {

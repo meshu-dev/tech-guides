@@ -21,7 +21,6 @@ const toPost = ({ post: row, category }: PostWithCategory): Post => ({
   category: capitalize(category),
   status: row.status,
   publishedAt: row.publishedAt,
-  summary: row.summary,
   editedAt: row.updatedAt.toISOString()
 })
 

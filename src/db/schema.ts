@@ -13,7 +13,12 @@ export const posts = sqliteTable(
   'posts',
   {
     /** The Notion page ID */
-    id: text('id').primaryKey(),
+    /** The guide's own id, a UUID made when it is first stored */
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    /** The Notion page the guide was copied from */
+    notionPageId: text('notion_page_id').notNull().unique(),
     categoryId: integer('category_id')
       .notNull()
       .references(() => categories.id),
@@ -21,7 +26,6 @@ export const posts = sqliteTable(
     slug: text('slug').notNull().unique(),
     /** The guide's date as YYYY-MM-DD */
     date: text('date'),
-    summary: text('summary').notNull().default(''),
     /** The page's content as markdown, exactly as Notion returns it. Empty until the content has been fetched. */
     markdown: text('markdown'),
     /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */

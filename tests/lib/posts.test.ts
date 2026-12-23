@@ -11,7 +11,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   date: '2026-01-01',
   status: 'Done',
   publishedAt: '2026-01-01',
-  summary: '',
+  notionPageId: `notion-${id}`,
   markdown: '# Hi',
   html: '<h2>Hi</h2>',
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -96,9 +96,7 @@ describe('getPosts', () => {
 
   it('returns the details the pages need', async () => {
     // Arrange
-    db.insert(posts)
-      .values(row('x', { summary: 'About x' }))
-      .run()
+    db.insert(posts).values(row('x')).run()
 
     // Act
     const result = await getPosts()
@@ -113,7 +111,6 @@ describe('getPosts', () => {
         category: 'Dev',
         status: 'Done',
         publishedAt: '2026-01-01',
-        summary: 'About x',
         editedAt: '2026-01-02T00:00:00.000Z'
       }
     ])

@@ -11,7 +11,6 @@ export type Post = {
   category: string
   /** The Notion Status property. A guide without one, or with a status we do not know, is Not started. */
   status: PostStatus
-  summary: string
   /** When the page was last edited in Notion */
   editedAt: string
 }

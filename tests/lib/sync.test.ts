@@ -29,7 +29,6 @@ const page = (id: string, overrides: Partial<Post> = {}): Post => ({
   category: 'Dev',
   status: 'Done',
   publishedAt: '2026-01-01',
-  summary: `About ${id}`,
   editedAt: '2026-02-02T00:00:00.000Z',
   ...overrides
 })
@@ -62,14 +61,14 @@ describe('syncPosts', () => {
     expect(result.images).toEqual({ uploaded: 2, reused: 4, failed: 0 })
     expect(typeof result.seconds).toBe('number')
 
-    const [a] = await db.select().from(posts).where(eq(posts.id, 'a'))
+    const [a] = await db.select().from(posts).where(eq(posts.notionPageId, 'a'))
     expect(a).toMatchObject({
       title: 'Guide a',
       slug: 'guide-a',
       date: '2026-01-01',
       status: 'Done',
       publishedAt: '2026-01-01',
-      summary: 'About a',
+      notionPageId: 'a',
       markdown: 'markdown of a (images stored)',
       html: '<p>markdown of a (images stored)</p>',
       updatedAt: new Date('2026-02-02T00:00:00.000Z')
@@ -86,10 +85,10 @@ describe('syncPosts', () => {
 
     // Assert
     const rows = db
-      .select({ id: posts.id, category: categories.name })
+      .select({ id: posts.notionPageId, category: categories.name })
       .from(posts)
       .innerJoin(categories, eq(posts.categoryId, categories.id))
-      .orderBy(posts.id)
+      .orderBy(posts.notionPageId)
       .all()
     expect(rows).toEqual([
       { id: 'a', category: 'Dev' },
@@ -111,6 +110,23 @@ describe('syncPosts', () => {
     // Assert
     const [row] = db.select({ category: categories.name }).from(posts).innerJoin(categories, eq(posts.categoryId, categories.id)).all()
     expect(row.category).toBe('Tech')
+  })
+
+  it('gives each guide its own UUID and keeps it when the guide is synced again', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+    await syncPosts()
+    const before = new Map(stored().map((row) => [row.notionPageId, row.id]))
+    mocks.fetchPosts.mockResolvedValue([page('a', { title: 'Renamed', editedAt: '2026-03-03T00:00:00.000Z' }), page('b')])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    const after = new Map(stored().map((row) => [row.notionPageId, row.id]))
+    expect(after).toEqual(before)
+    expect(before.get('a')).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(before.get('a')).not.toBe(before.get('b'))
   })
 
   it('stops before changing anything when the image settings are missing', async () => {
@@ -180,6 +196,7 @@ describe('syncPosts', () => {
     db.insert(posts)
       .values({
         id: 'a',
+        notionPageId: 'a',
         categoryId: 1,
         title: 'A',
         slug: 'guide-a',
@@ -204,6 +221,7 @@ describe('syncPosts', () => {
     db.insert(posts)
       .values({
         id: 'a',
+        notionPageId: 'a',
         categoryId: 1,
         title: 'A',
         slug: 'guide-a',
@@ -232,7 +250,7 @@ describe('syncPosts', () => {
 
     // Assert
     expect(result).toMatchObject({ removed: 1, unchanged: 1 })
-    expect(stored().map((row) => row.id)).toEqual(['a'])
+    expect(stored().map((row) => row.notionPageId)).toEqual(['a'])
   })
 
   it('keeps what is stored when Notion returns no pages', async () => {
