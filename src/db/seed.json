@@ -1,51 +1,82 @@
-[
-  {
-    "slug": "raspberry-pi-setup-diet-pi-pi-server-3",
-    "title": "Raspberry Pi Setup - Diet Pi - Pi Server 3",
-    "category": "Tech",
-    "date": "2026-11-02",
-    "markdown": "<table_of_contents color=\"gray\"/>\n# Flash the SD card\n- Download the DietPi image for the Raspberry Pi from <span color=\"yellow\">**dietpi.com**</span> - [https://dietpi.com](https://dietpi.com/)\n- Use <span color=\"yellow\">**Balena Etcher**</span> to flash the image to the SD card.\n- Put the card in the Pi and plug in power and the network cable.\n<empty-block/>\n# First boot\nLog in over SSH with the default user.\n```bash\nssh root@dietpi.local\n```\n- Default password is <span color=\"yellow\">**dietpi**</span>.\n- Let the first run setup finish, then reboot.\n## Static address\nOpen the network settings and choose a fixed address outside the router's DHCP range.\n```bash\ndietpi-config\n```\n- Go to Network Options: Adapters\n- Select Ethernet\n- Change Use DHCP to Static\n<empty-block/>\n# Install software\n## Docker\n```bash\ndietpi-software install 162 134\n```\nCheck that it works.\n```bash\ndocker run --rm hello-world\n```\n## Backups\n> Copy the compose files to another machine, the SD card will fail one day.\n<empty-block/>\n"
-  },
-  {
-    "slug": "ubuntu-26-04-vps-hardening",
-    "title": "Ubuntu 26.04 - VPS Hardening",
-    "category": "Dev",
-    "date": "2026-10-21",
-    "markdown": "<table_of_contents color=\"gray\"/>\n# Users\nCreate a user so root is not used day to day.\n```bash\nadduser deploy\nusermod -aG sudo deploy\n```\n# SSH\nCopy a public key to the server from your own machine.\n```bash\nssh-copy-id deploy@server\n```\n## Disable passwords\nEdit <span color=\"yellow\">**/etc/ssh/sshd_config.d/10-hardening.conf**</span>\n```conf\nPasswordAuthentication no\nPermitRootLogin no\n```\n```bash\nsudo systemctl restart ssh\n```\n# Firewall\n```bash\nsudo ufw allow OpenSSH\nsudo ufw allow 80,443/tcp\nsudo ufw enable\n```\n# Updates\n- Install <span color=\"yellow\">**unattended-upgrades**</span>.\n- Run `sudo dpkg-reconfigure -plow unattended-upgrades` and choose Yes.\n<empty-block/>\n"
-  },
-  {
-    "slug": "docker-compose-cheatsheet",
-    "title": "Docker Compose - Cheatsheet",
-    "category": "Dev",
-    "date": "2026-09-14",
-    "markdown": "# Example file\n```yaml\nservices:\n  app:\n    image: node:22\n    working_dir: /app\n    volumes:\n      - ./:/app\n    command: npm run dev\n    ports:\n      - \"4321:4321\"\n```\n# Commands\n| Command | What it does |\n| --- | --- |\n| `docker compose up -d` | Start everything in the background |\n| `docker compose logs -f app` | Follow one service's logs |\n| `docker compose down` | Stop and remove the containers |\n| `docker compose pull` | Update the images |\n<empty-block/>\n## Clean up\n```bash\ndocker system prune -af --volumes\n```\n> This removes every unused image and volume.\n"
-  },
-  {
-    "slug": "home-wifi-mesh-setup",
-    "title": "Home - WiFi Mesh Setup",
-    "category": "Home",
-    "date": "2026-08-30",
-    "markdown": "<table_of_contents color=\"gray\"/>\n# Placement\n- Main router in the hallway, next to the modem.\n- Second node upstairs, directly above the main one.\n- Third node in the garden office with a wired link.\n# Settings\n## Channels\n- 2.4GHz on channel <span color=\"yellow\">**1**</span>\n- 5GHz on channel <span color=\"yellow\">**44**</span>\n## Reservations\nGive the printer, the Pi servers and the TV fixed addresses from the router's DHCP page.\n<empty-block/>\n# Troubleshooting\n- Calls dropping: turn off band steering.\n- Slow upstairs: move the second node closer to the stairs.\n"
-  },
-  {
-    "slug": "sql-for-beginners-course-notes",
-    "title": "SQL for Beginners - Course Notes",
-    "category": "Course",
-    "date": "2026-07-19",
-    "markdown": "<table_of_contents color=\"gray\"/>\n# Selecting data\n```sql\nSELECT title, date FROM posts WHERE category = 'Dev' ORDER BY date DESC LIMIT 5;\n```\n# Joins\n- <span color=\"yellow\">**INNER JOIN**</span> keeps rows that match on both sides.\n- <span color=\"yellow\">**LEFT JOIN**</span> keeps every row from the left table.\n```sql\nSELECT posts.title, authors.name\nFROM posts\nLEFT JOIN authors ON authors.id = posts.author_id;\n```\n# Grouping\n```sql\nSELECT category, COUNT(*) AS guides FROM posts GROUP BY category;\n```\n## Homework\n1. Count the guides per month.\n2. List categories with more than three guides.\n<empty-block/>\n"
-  },
-  {
-    "slug": "nextcloud-on-a-pi-server",
-    "title": "Nextcloud on a Pi Server",
-    "category": "Tech",
-    "date": "2026-06-05",
-    "markdown": "<table_of_contents color=\"gray\"/>\n# Prepare the drive\n```bash\nsudo mkfs.ext4 /dev/sda1\nsudo mkdir -p /mnt/data\necho '/dev/sda1 /mnt/data ext4 defaults 0 2' | sudo tee -a /etc/fstab\nsudo mount -a\n```\n# Compose file\n```yaml\nservices:\n  nextcloud:\n    image: nextcloud:stable\n    ports:\n      - \"8080:80\"\n    volumes:\n      - /mnt/data/nextcloud:/var/www/html\n    restart: unless-stopped\n```\n# After install\n- Open <span color=\"yellow\">**http://pi-server:8080**</span> and create the admin user.\n- Add the Pi's address to <span color=\"yellow\">**trusted_domains**</span> in config.php.\n<empty-block/>\n"
-  },
-  {
-    "slug": "weekend-reading-list",
-    "title": "Weekend Reading List",
-    "category": "Misc",
-    "date": "2026-05-11",
-    "markdown": "# To read\n- [Designing Data-Intensive Applications](https://dataintensive.net)\n- [The Rust Programming Language](https://doc.rust-lang.org/book/)\n# Done\n- [The Pragmatic Programmer](https://pragprog.com/titles/tpp20/)\n<empty-block/>\n"
-  }
-]
+{
+  "categories": [
+    {
+      "notionId": "9aecb715-022e-4891-be7d-b75b0c748b50",
+      "name": "Tech"
+    },
+    {
+      "notionId": "f6c91d7b-ebb9-4f2d-99c4-65b4ae50c657",
+      "name": "Dev"
+    },
+    {
+      "notionId": "929b2119-5671-4b78-be56-28343905fc1d",
+      "name": "Home"
+    },
+    {
+      "notionId": "3a7235ba-7dc1-4245-b122-c983a48f3129",
+      "name": "Course"
+    },
+    {
+      "notionId": "1a05cb64-4ff2-4739-bab4-e9a5a58adb08",
+      "name": "Misc"
+    }
+  ],
+  "guides": [
+    {
+      "slug": "raspberry-pi-setup-diet-pi-pi-server-3",
+      "notionPageId": "515e5876-2bf9-438b-81ba-c4d2ce05929b",
+      "title": "Raspberry Pi Setup - Diet Pi - Pi Server 3",
+      "category": "Tech",
+      "date": "2026-11-02",
+      "markdown": "<table_of_contents color=\"gray\"/>\n# Flash the SD card\n- Download the DietPi image for the Raspberry Pi from <span color=\"yellow\">**dietpi.com**</span> - [https://dietpi.com](https://dietpi.com/)\n- Use <span color=\"yellow\">**Balena Etcher**</span> to flash the image to the SD card.\n- Put the card in the Pi and plug in power and the network cable.\n<empty-block/>\n# First boot\nLog in over SSH with the default user.\n```bash\nssh root@dietpi.local\n```\n- Default password is <span color=\"yellow\">**dietpi**</span>.\n- Let the first run setup finish, then reboot.\n## Static address\nOpen the network settings and choose a fixed address outside the router's DHCP range.\n```bash\ndietpi-config\n```\n- Go to Network Options: Adapters\n- Select Ethernet\n- Change Use DHCP to Static\n<empty-block/>\n# Install software\n## Docker\n```bash\ndietpi-software install 162 134\n```\nCheck that it works.\n```bash\ndocker run --rm hello-world\n```\n## Backups\n> Copy the compose files to another machine, the SD card will fail one day.\n<empty-block/>\n"
+    },
+    {
+      "slug": "ubuntu-26-04-vps-hardening",
+      "notionPageId": "b0dd6e59-634d-40f4-932b-a6e45c128510",
+      "title": "Ubuntu 26.04 - VPS Hardening",
+      "category": "Dev",
+      "date": "2026-10-21",
+      "markdown": "<table_of_contents color=\"gray\"/>\n# Users\nCreate a user so root is not used day to day.\n```bash\nadduser deploy\nusermod -aG sudo deploy\n```\n# SSH\nCopy a public key to the server from your own machine.\n```bash\nssh-copy-id deploy@server\n```\n## Disable passwords\nEdit <span color=\"yellow\">**/etc/ssh/sshd_config.d/10-hardening.conf**</span>\n```conf\nPasswordAuthentication no\nPermitRootLogin no\n```\n```bash\nsudo systemctl restart ssh\n```\n# Firewall\n```bash\nsudo ufw allow OpenSSH\nsudo ufw allow 80,443/tcp\nsudo ufw enable\n```\n# Updates\n- Install <span color=\"yellow\">**unattended-upgrades**</span>.\n- Run `sudo dpkg-reconfigure -plow unattended-upgrades` and choose Yes.\n<empty-block/>\n"
+    },
+    {
+      "slug": "docker-compose-cheatsheet",
+      "notionPageId": "128a48ed-1209-4ed2-85c2-bdb77d6d2049",
+      "title": "Docker Compose - Cheatsheet",
+      "category": "Dev",
+      "date": "2026-09-14",
+      "markdown": "# Example file\n```yaml\nservices:\n  app:\n    image: node:22\n    working_dir: /app\n    volumes:\n      - ./:/app\n    command: npm run dev\n    ports:\n      - \"4321:4321\"\n```\n# Commands\n| Command | What it does |\n| --- | --- |\n| `docker compose up -d` | Start everything in the background |\n| `docker compose logs -f app` | Follow one service's logs |\n| `docker compose down` | Stop and remove the containers |\n| `docker compose pull` | Update the images |\n<empty-block/>\n## Clean up\n```bash\ndocker system prune -af --volumes\n```\n> This removes every unused image and volume.\n"
+    },
+    {
+      "slug": "home-wifi-mesh-setup",
+      "notionPageId": "79c15015-3831-442e-a436-f41a4becf9b2",
+      "title": "Home - WiFi Mesh Setup",
+      "category": "Home",
+      "date": "2026-08-30",
+      "markdown": "<table_of_contents color=\"gray\"/>\n# Placement\n- Main router in the hallway, next to the modem.\n- Second node upstairs, directly above the main one.\n- Third node in the garden office with a wired link.\n# Settings\n## Channels\n- 2.4GHz on channel <span color=\"yellow\">**1**</span>\n- 5GHz on channel <span color=\"yellow\">**44**</span>\n## Reservations\nGive the printer, the Pi servers and the TV fixed addresses from the router's DHCP page.\n<empty-block/>\n# Troubleshooting\n- Calls dropping: turn off band steering.\n- Slow upstairs: move the second node closer to the stairs.\n"
+    },
+    {
+      "slug": "sql-for-beginners-course-notes",
+      "notionPageId": "77b1bb0c-de84-49de-9cd0-76c98ee256e4",
+      "title": "SQL for Beginners - Course Notes",
+      "category": "Course",
+      "date": "2026-07-19",
+      "markdown": "<table_of_contents color=\"gray\"/>\n# Selecting data\n```sql\nSELECT title, date FROM posts WHERE category = 'Dev' ORDER BY date DESC LIMIT 5;\n```\n# Joins\n- <span color=\"yellow\">**INNER JOIN**</span> keeps rows that match on both sides.\n- <span color=\"yellow\">**LEFT JOIN**</span> keeps every row from the left table.\n```sql\nSELECT posts.title, authors.name\nFROM posts\nLEFT JOIN authors ON authors.id = posts.author_id;\n```\n# Grouping\n```sql\nSELECT category, COUNT(*) AS guides FROM posts GROUP BY category;\n```\n## Homework\n1. Count the guides per month.\n2. List categories with more than three guides.\n<empty-block/>\n"
+    },
+    {
+      "slug": "nextcloud-on-a-pi-server",
+      "notionPageId": "de536474-e728-43de-8d59-042953f51e74",
+      "title": "Nextcloud on a Pi Server",
+      "category": "Tech",
+      "date": "2026-06-05",
+      "markdown": "<table_of_contents color=\"gray\"/>\n# Prepare the drive\n```bash\nsudo mkfs.ext4 /dev/sda1\nsudo mkdir -p /mnt/data\necho '/dev/sda1 /mnt/data ext4 defaults 0 2' | sudo tee -a /etc/fstab\nsudo mount -a\n```\n# Compose file\n```yaml\nservices:\n  nextcloud:\n    image: nextcloud:stable\n    ports:\n      - \"8080:80\"\n    volumes:\n      - /mnt/data/nextcloud:/var/www/html\n    restart: unless-stopped\n```\n# After install\n- Open <span color=\"yellow\">**http://pi-server:8080**</span> and create the admin user.\n- Add the Pi's address to <span color=\"yellow\">**trusted_domains**</span> in config.php.\n<empty-block/>\n"
+    },
+    {
+      "slug": "weekend-reading-list",
+      "notionPageId": "fb8ed68b-0999-4e49-adf7-e61667a5dbd2",
+      "title": "Weekend Reading List",
+      "category": "Misc",
+      "date": "2026-05-11",
+      "markdown": "# To read\n- [Designing Data-Intensive Applications](https://dataintensive.net)\n- [The Rust Programming Language](https://doc.rust-lang.org/book/)\n# Done\n- [The Pragmatic Programmer](https://pragprog.com/titles/tpp20/)\n<empty-block/>\n"
+    }
+  ]
+}
