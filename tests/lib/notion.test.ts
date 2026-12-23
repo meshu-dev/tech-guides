@@ -56,7 +56,7 @@ const full = (id: string, title: string, extra: Record<string, unknown> = {}) =>
     URL: { type: 'url', url: null },
     Status: { type: 'status', status: { name: 'Done' } },
     Date: { type: 'date', date: { start: '2026-03-04' } },
-    Category: { type: 'select', select: { name: 'Dev' } },
+    Category: { type: 'select', select: { id: 'opt-dev', name: 'Dev' } },
     ...extra
   })
 
@@ -160,6 +160,7 @@ describe('fetchPosts', () => {
       date: '2026-03-04',
       publishedAt: '2026-03-04',
       category: 'Dev',
+      categoryNotionId: 'opt-dev',
       status: 'Done',
       editedAt: '2026-02-02T10:00:00.000Z'
     })

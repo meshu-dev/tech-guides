@@ -4,7 +4,12 @@ import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-cor
 
 /** What a guide is about, e.g. Dev or Home Lab. A guide belongs to one category. */
 export const categories = sqliteTable('categories', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+  /** The category's own id, a UUID made when it is first stored */
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  /** The id of the category's option in Notion's Category property. Empty for a category Notion does not know, like the Misc a guide falls back to. */
+  notionId: text('notion_id').unique(),
   name: text('name').notNull().unique()
 })
 
@@ -19,7 +24,7 @@ export const posts = sqliteTable(
       .$defaultFn(() => crypto.randomUUID()),
     /** The Notion page the guide was copied from */
     notionPageId: text('notion_page_id').notNull().unique(),
-    categoryId: integer('category_id')
+    categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
     title: text('title').notNull(),

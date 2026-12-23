@@ -7,7 +7,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   id,
   title: `Guide ${id}`,
   slug: `guide-${id}`,
-  categoryId: 1,
+  categoryId: 'cat-dev',
   date: '2026-01-01',
   status: 'Done',
   publishedAt: '2026-01-01',
@@ -21,7 +21,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
 beforeEach(() => {
   db.delete(posts).run()
   db.delete(categories).run()
-  db.insert(categories).values({ id: 1, name: 'Dev' }).run()
+  db.insert(categories).values({ id: 'cat-dev', notionId: 'n-dev', name: 'Dev' }).run()
 })
 
 describe('getPosts', () => {
@@ -81,9 +81,9 @@ describe('getPosts', () => {
 
   it('shows the category with a capital first letter without changing the stored one', async () => {
     // Arrange
-    db.insert(categories).values({ id: 2, name: 'home lab' }).run()
+    db.insert(categories).values({ id: 'cat-lab', name: 'home lab' }).run()
     db.insert(posts)
-      .values(row('x', { categoryId: 2 }))
+      .values(row('x', { categoryId: 'cat-lab' }))
       .run()
 
     // Act
@@ -91,7 +91,7 @@ describe('getPosts', () => {
 
     // Assert
     expect(post.category).toBe('Home lab')
-    expect(db.select().from(categories).all()).toContainEqual({ id: 2, name: 'home lab' })
+    expect(db.select().from(categories).all()).toContainEqual({ id: 'cat-lab', notionId: null, name: 'home lab' })
   })
 
   it('returns the details the pages need', async () => {
@@ -109,6 +109,7 @@ describe('getPosts', () => {
         slug: 'guide-x',
         date: '2026-01-01',
         category: 'Dev',
+        categoryNotionId: 'n-dev',
         status: 'Done',
         publishedAt: '2026-01-01',
         editedAt: '2026-01-02T00:00:00.000Z'

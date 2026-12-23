@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4fb6b550-ecf8-4176-af36-d5d3d1445857",
+  "id": "ca9436bf-d097-4d6f-8f0e-138d8f2d0daf",
   "prevId": "49856b0e-ecc5-4054-84d3-ff828d60ed8c",
   "tables": {
     "categories": {
@@ -9,10 +9,17 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "integer",
+          "type": "text",
           "primaryKey": true,
           "notNull": true,
-          "autoincrement": true
+          "autoincrement": false
+        },
+        "notion_id": {
+          "name": "notion_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "name": {
           "name": "name",
@@ -23,6 +30,13 @@
         }
       },
       "indexes": {
+        "categories_notion_id_unique": {
+          "name": "categories_notion_id_unique",
+          "columns": [
+            "notion_id"
+          ],
+          "isUnique": true
+        },
         "categories_name_unique": {
           "name": "categories_name_unique",
           "columns": [
@@ -55,7 +69,7 @@
         },
         "category_id": {
           "name": "category_id",
-          "type": "integer",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false

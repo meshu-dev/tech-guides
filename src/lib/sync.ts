@@ -85,7 +85,9 @@ async function run(): Promise<SyncResult> {
   }
 
   // A category has to exist before the guides that use it
-  for (const name of new Set(pages.map((page) => page.category))) writes.push(addCategory(name))
+  const categoryNotionIds = new Map<string, string | null>()
+  for (const page of pages) categoryNotionIds.set(page.category, categoryNotionIds.get(page.category) ?? page.categoryNotionId)
+  for (const [name, notionId] of categoryNotionIds) writes.push(...addCategory(name, notionId))
 
   for (const page of pages) {
     const row = {

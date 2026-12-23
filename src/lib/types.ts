@@ -9,6 +9,8 @@ export type Post = {
   /** The day the guide was published (YYYY-MM-DD) */
   publishedAt: string | null
   category: string
+  /** The id of the category's option in Notion, when Notion gave one */
+  categoryNotionId: string | null
   /** The Notion Status property. A guide without one, or with a status we do not know, is Not started. */
   status: PostStatus
   /** When the page was last edited in Notion */

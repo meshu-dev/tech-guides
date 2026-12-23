@@ -10,15 +10,16 @@ import type { Post } from '@/lib/types'
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
 
-type PostWithCategory = { post: PostRow; category: string }
+type PostWithCategory = { post: PostRow; category: string; categoryNotionId: string | null }
 
-const toPost = ({ post: row, category }: PostWithCategory): Post => ({
+const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Post => ({
   id: row.id,
   title: row.title,
   slug: row.slug,
   date: row.date,
   // Shown with a capital letter whatever the case it has in Notion; the stored value is left as it is
   category: capitalize(category),
+  categoryNotionId,
   status: row.status,
   publishedAt: row.publishedAt,
   editedAt: row.updatedAt.toISOString()
@@ -29,7 +30,7 @@ const syncHint = 'Fill it from Notion first: curl -X POST <site>/api/sync -H "Au
 /** Every guide, newest first */
 export async function getPosts(): Promise<Post[]> {
   const rows = await db
-    .select({ post: posts, category: categories.name })
+    .select({ post: posts, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(eq(posts.status, PostStatus.Done))
@@ -43,7 +44,7 @@ export async function getPosts(): Promise<Post[]> {
 /** The guide at an address, or undefined when there is none */
 export async function getPostBySlug(slug: string): Promise<Post | undefined> {
   const [row] = await db
-    .select({ post: posts, category: categories.name })
+    .select({ post: posts, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(and(eq(posts.slug, slug), eq(posts.status, PostStatus.Done)))

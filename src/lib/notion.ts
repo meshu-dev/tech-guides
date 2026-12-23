@@ -38,6 +38,7 @@ function toPost(page: PageObjectResponse): Post {
   const urlProperty = find('url', 'url')?.url ?? plain(find('url', 'rich_text')?.rich_text ?? [])
   // A whole address (https://site/my-guide) gives its last part
   const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
+  const category = find('category', 'select')?.select
   const date = find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10)
   const statusName = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name
   const status = postStatuses.find((known) => known === statusName) ?? PostStatus.NotStarted
@@ -48,7 +49,8 @@ function toPost(page: PageObjectResponse): Post {
     slug,
     date,
     publishedAt: date,
-    category: find('category', 'select')?.select?.name ?? 'Misc',
+    category: category?.name ?? 'Misc',
+    categoryNotionId: category?.id ?? null,
     status,
     editedAt: page.last_edited_time
   }

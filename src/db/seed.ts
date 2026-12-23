@@ -14,7 +14,7 @@ type Seed = { slug: string; title: string; category: string; date: string; markd
 
 const guides: Seed[] = seedGuides
 
-const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = guides.map((guide) => ({
+const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<string> })[] = guides.map((guide) => ({
   notionPageId: `seed-${guide.slug}`,
   title: guide.title,
   slug: guide.slug,
@@ -28,7 +28,8 @@ const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<number> })[] = g
 }))
 
 db.transaction((tx) => {
-  for (const name of new Set(guides.map((guide) => guide.category))) addCategory(name).run()
+  for (const name of new Set(guides.map((guide) => guide.category)))
+    for (const statement of addCategory(name)) (statement as unknown as { run(): unknown }).run()
   for (const row of rows) {
     tx.insert(posts).values(row).onConflictDoUpdate({ target: posts.notionPageId, set: row }).run()
   }

@@ -27,6 +27,7 @@ const page = (id: string, overrides: Partial<Post> = {}): Post => ({
   slug: `guide-${id}`,
   date: '2026-01-01',
   category: 'Dev',
+  categoryNotionId: 'notion-dev',
   status: 'Done',
   publishedAt: '2026-01-01',
   editedAt: '2026-02-02T00:00:00.000Z',
@@ -78,7 +79,7 @@ describe('syncPosts', () => {
 
   it('links each guide to its category, sharing one row per category', async () => {
     // Arrange
-    mocks.fetchPosts.mockResolvedValue([page('a'), page('b'), page('c', { category: 'Home Lab' })])
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b'), page('c', { category: 'Home Lab', categoryNotionId: 'notion-lab' })])
 
     // Act
     await syncPosts()
@@ -98,11 +99,53 @@ describe('syncPosts', () => {
     expect(db.select().from(categories).all()).toHaveLength(2)
   })
 
+  it('gives each category a UUID and the id of its option in Notion', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b', { category: 'Misc', categoryNotionId: null })])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    const rows = db.select().from(categories).orderBy(categories.name).all()
+    expect(rows.map((row) => row.name)).toEqual(['Dev', 'Misc'])
+    expect(rows.map((row) => row.notionId)).toEqual(['notion-dev', null])
+    expect(rows[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  })
+
+  it('fills in the Notion id of a category that was stored without one', async () => {
+    // Arrange
+    db.insert(categories).values({ id: 'cat-dev', name: 'Dev' }).run()
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    expect(db.select().from(categories).all()).toEqual([{ id: 'cat-dev', notionId: 'notion-dev', name: 'Dev' }])
+  })
+
+  it('renames a category when its option is renamed in Notion', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    const [before] = db.select().from(categories).all()
+    mocks.fetchPosts.mockResolvedValue([page('a', { category: 'Development', editedAt: '2026-03-03T00:00:00.000Z' })])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    expect(db.select().from(categories).all()).toEqual([{ id: before.id, notionId: 'notion-dev', name: 'Development' }])
+  })
+
   it('moves a guide to another category when it changes in Notion', async () => {
     // Arrange
     mocks.fetchPosts.mockResolvedValue([page('a')])
     await syncPosts()
-    mocks.fetchPosts.mockResolvedValue([page('a', { category: 'Tech', editedAt: '2026-03-03T00:00:00.000Z' })])
+    mocks.fetchPosts.mockResolvedValue([
+      page('a', { category: 'Tech', categoryNotionId: 'notion-tech', editedAt: '2026-03-03T00:00:00.000Z' })
+    ])
 
     // Act
     await syncPosts()
@@ -192,12 +235,12 @@ describe('syncPosts', () => {
 
   it('fetches content for a stored row that has none yet', async () => {
     // Arrange
-    db.insert(categories).values({ id: 1, name: 'Dev' }).run()
+    db.insert(categories).values({ id: 'cat-dev', name: 'Dev' }).run()
     db.insert(posts)
       .values({
         id: 'a',
         notionPageId: 'a',
-        categoryId: 1,
+        categoryId: 'cat-dev',
         title: 'A',
         slug: 'guide-a',
         markdown: null,
@@ -217,12 +260,12 @@ describe('syncPosts', () => {
 
   it('also fills in a row that has markdown but no html', async () => {
     // Arrange
-    db.insert(categories).values({ id: 1, name: 'Dev' }).run()
+    db.insert(categories).values({ id: 'cat-dev', name: 'Dev' }).run()
     db.insert(posts)
       .values({
         id: 'a',
         notionPageId: 'a',
-        categoryId: 1,
+        categoryId: 'cat-dev',
         title: 'A',
         slug: 'guide-a',
         markdown: 'text',
