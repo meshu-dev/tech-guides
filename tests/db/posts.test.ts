@@ -69,9 +69,9 @@ describe('getPosts', () => {
     // Arrange
     db.insert(posts)
       .values([
-        row('old', { createdAt: new Date('2025-01-01T09:00:00.000Z'), title: 'Old' }),
-        row('b', { createdAt: new Date('2026-06-01T09:00:00.000Z'), title: 'B guide' }),
-        row('a', { createdAt: new Date('2026-06-01T09:00:00.000Z'), title: 'A guide' })
+        row('old', { createdAt: new Date('2025-01-01T09:00:00.000Z'), publishedAt: null, title: 'Old' }),
+        row('b', { publishedAt: '2026-06-01', title: 'B guide' }),
+        row('a', { publishedAt: null, createdAt: new Date('2026-06-01T09:00:00.000Z'), title: 'A guide' })
       ])
       .run()
 

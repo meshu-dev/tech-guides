@@ -5,13 +5,17 @@ import { getPosts } from '@/db/queries/posts'
 import { formatDate } from '@/lib/ui/format'
 
 const posts = await getPosts()
-const guides = posts.map((post) => ({
-  slug: post.slug,
-  title: post.title,
-  category: post.category,
-  date: post.createdAt.slice(0, 10),
-  dateLabel: formatDate(post.createdAt)
-}))
+const guides = posts.map((post) => {
+  // A guide without a published date shows the day it was created in Notion
+  const date = (post.publishedAt ?? post.createdAt).slice(0, 10)
+  return {
+    slug: post.slug,
+    title: post.title,
+    category: post.category,
+    date,
+    dateLabel: formatDate(date)
+  }
+})
 ---
 
 <Layout title="Tech Guides" description="Setup guides for machines, servers and tools.">

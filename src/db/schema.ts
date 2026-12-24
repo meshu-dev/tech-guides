@@ -36,7 +36,7 @@ export const posts = sqliteTable(
     status: text('status', { enum: postStatuses }).notNull().default(PostStatus.NotStarted),
     /** The day the guide was published, as YYYY-MM-DD, from the Notion Date property. Empty when Notion has none. */
     publishedAt: text('published_at'),
-    /** When the page was created in Notion. It sorts the guides and is the date shown on them. */
+    /** When the page was created in Notion. Shown on a guide, and sorts it, when there is no published date. */
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

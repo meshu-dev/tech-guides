@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, sql, type SQL } from 'drizzle-orm'
 import { db, type Statement } from '@/db'
 import { PostStatus } from '@/lib/enums'
 import { categories, posts, type NewPostRow } from '@/db/schema'
@@ -12,6 +12,9 @@ import type { Post, PostWithCategory } from '@/lib/types'
 
 // Lists and lookups leave out the content, which only a guide's own page needs
 const { markdown: _markdown, html: _html, ...postColumns } = getTableColumns(posts)
+
+// The day shown on a guide, which lists are ordered by: published, or else created in Notion
+const shownDate = sql`coalesce(substr(${posts.publishedAt}, 1, 10), date(${posts.createdAt} / 1000, 'unixepoch'))`
 
 const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Post => ({
   id: row.id,
@@ -33,7 +36,7 @@ export async function getPosts(): Promise<Post[]> {
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(eq(posts.status, PostStatus.Done))
-    .orderBy(desc(posts.createdAt), desc(posts.title))
+    .orderBy(desc(shownDate), desc(posts.title))
   return rows.map(toPost)
 }
 
