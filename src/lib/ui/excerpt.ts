@@ -1,4 +1,4 @@
-import { unescapeHtml } from '@/lib/text'
+import { unescapeHtml } from '@/lib/utils/text'
 
 const MAX_LENGTH = 160
 

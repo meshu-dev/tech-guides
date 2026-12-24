@@ -1,4 +1,4 @@
-import { slugify, unescapeHtml } from '@/lib/text'
+import { slugify, unescapeHtml } from '@/lib/utils/text'
 
 const heading = /<h([1-6])>([\s\S]*?)<\/h\1>/g
 const contentsMarker = '<!--contents-->'

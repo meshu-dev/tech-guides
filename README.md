@@ -41,6 +41,7 @@ Restart the dev server after changing `.env`.
 | `src/lib/notion/` | Reading from Notion and syncing it |
 | `src/lib/storage/` | Copying images to R2 |
 | `src/lib/ui/` | Helpers used by the pages |
+| `src/lib/utils/` | Small helpers shared across the folders |
 
 ## Notion setup
 
@@ -56,7 +57,7 @@ Database properties (names are not case sensitive):
 | Status | Status or select | Only guides with the status `Done` are shown |
 | Category | Select | Optional; defaults to `Misc` |
 | URL | URL or text | Optional; the guide's address, defaults to the title as a slug. If two pages ask for one address, the guide already there (or the oldest page) keeps it and the sync lists the other under `slugClashes` |
-| Date | Date | Optional; stored as the published date |
+| Date | Date | Optional; the date shown on the guide and used to sort, defaults to the day the page was created |
 | Published | Checkbox | Optional; when the database has it, only ticked pages are synced, and guides that are unticked are removed |
 
 `NOTION_BASE_URL` is only for pointing tests at a fake Notion API.

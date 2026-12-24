@@ -1,7 +1,7 @@
 import type { PageObjectResponse } from '@notionhq/client'
 import { PostStatus, postStatuses } from '@/lib/enums'
 import { fetchPages, findProperty, findTitle, plain } from '@/lib/notion/client'
-import { slugify } from '@/lib/text'
+import { slugify } from '@/lib/utils/text'
 import type { Post } from '@/lib/types'
 
 // What is specific to the guides: which Notion properties mean what, and how a guide's content becomes HTML.

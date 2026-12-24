@@ -1,4 +1,4 @@
-import { unescapeHtml } from '@/lib/text'
+import { unescapeHtml } from '@/lib/utils/text'
 
 export type Segment = { type: 'html'; html: string } | { type: 'code'; language: string; code: string }
 

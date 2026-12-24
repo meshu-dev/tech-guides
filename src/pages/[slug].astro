@@ -1,7 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro'
-import CodeBlock from '@/components/CodeBlock.svelte'
-import ContentsRail from '@/components/ContentsRail.svelte'
+import CodeBlock from '@/components/guides/CodeBlock.svelte'
+import TableOfContents from '@/components/guides/TableOfContents.svelte'
 import { getPostBySlug, getPostHtml, getPosts } from '@/db/queries/posts'
 import { excerpt } from '@/lib/ui/excerpt'
 import { formatMonth } from '@/lib/ui/format'
@@ -53,5 +53,5 @@ const commands = segments.filter((segment) => segment.type === 'code').length
       )
     )}
   </article>
-  <Fragment slot="rail">{contents && <ContentsRail client:load html={contents} />}</Fragment>
+  <Fragment slot="rail">{contents && <TableOfContents client:load html={contents} />}</Fragment>
 </Layout>
