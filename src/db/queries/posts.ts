@@ -1,7 +1,7 @@
-import { and, desc, eq } from 'drizzle-orm'
-import { db } from '@/db'
+import { and, desc, eq, inArray, type SQL } from 'drizzle-orm'
+import { db, type Statement } from '@/db'
 import { PostStatus } from '@/lib/enums'
-import { categories, posts } from '@/db/schema'
+import { categories, posts, type NewPostRow } from '@/db/schema'
 import { capitalize } from '@/lib/ui/format'
 import type { Post, PostWithCategory } from '@/lib/types'
 
@@ -55,3 +55,30 @@ export async function getPostHtml(id: string): Promise<string> {
   if (row?.html == null) throw new Error(`The guide "${row?.title ?? id}" has no content stored yet. Run the sync again.`)
   return row.html
 }
+
+/** A post to store. Its category is a subselect (see categoryId), so a batch needs no round trip to learn the category's id. */
+export type PostWrite = Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<string> }
+
+/** What the sync compares with Notion, for every stored post, by the Notion page it came from */
+export async function getStoredPosts() {
+  const rows = await db
+    .select({ notionPageId: posts.notionPageId, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt })
+    .from(posts)
+  return new Map(rows.map((row) => [row.notionPageId, row]))
+}
+
+// D1 allows 100 values in one statement, so the ids are removed a few at a time
+const DELETE_CHUNK = 50
+
+/** The statements that delete the posts that came from these Notion pages */
+export function deletePostsByNotionPageIds(notionPageIds: string[]): Statement[] {
+  const statements: Statement[] = []
+  for (let i = 0; i < notionPageIds.length; i += DELETE_CHUNK) {
+    statements.push(db.delete(posts).where(inArray(posts.notionPageId, notionPageIds.slice(i, i + DELETE_CHUNK))))
+  }
+  return statements
+}
+
+/** The statement that stores a post, or updates the one already stored for the same Notion page */
+export const upsertPost = (post: PostWrite): Statement =>
+  db.insert(posts).values(post).onConflictDoUpdate({ target: posts.notionPageId, set: post })

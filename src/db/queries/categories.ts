@@ -24,3 +24,7 @@ export function addCategory(name: string, notionId?: string | null): Statement[]
 /** The id of a category, looked up inside the statement that uses it, so a batch needs no round trip to learn it */
 export const categoryId = (name: string): SQL<string> =>
   sql`(${db.select({ id: categories.id }).from(categories).where(eq(categories.name, name))})`
+
+/** The statements for every category in the map (name to Notion id), so they all exist before the posts that use them */
+export const upsertCategories = (categoryNotionIds: Map<string, string | null>): Statement[] =>
+  [...categoryNotionIds].flatMap(([name, notionId]) => addCategory(name, notionId))

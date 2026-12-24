@@ -1,7 +1,10 @@
+import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { db } from '@/db'
 import { categories, posts } from '@/db/schema'
-import { getPostBySlug, getPostHtml, getPosts } from '@/db/queries/posts'
+import { batch } from '@/db'
+import { categoryId, upsertCategories } from '@/db/queries/categories'
+import { deletePostsByNotionPageIds, getPostBySlug, getPostHtml, getPosts, getStoredPosts, upsertPost } from '@/db/queries/posts'
 
 const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): typeof posts.$inferInsert => ({
   id,
@@ -193,5 +196,100 @@ describe('getPostHtml', () => {
 
     // Assert
     await expect(result).rejects.toThrow('The guide "missing" has no content stored yet')
+  })
+})
+
+describe('getStoredPosts', () => {
+  it('maps each stored post by its Notion page', async () => {
+    // Arrange
+    db.insert(posts)
+      .values([row('a'), row('b', { markdown: null, html: null })])
+      .run()
+
+    // Act
+    const stored = await getStoredPosts()
+
+    // Assert
+    expect([...stored.keys()].sort()).toEqual(['notion-a', 'notion-b'])
+    expect(stored.get('notion-a')).toEqual({
+      notionPageId: 'notion-a',
+      markdown: '# Hi',
+      html: '<h2>Hi</h2>',
+      updatedAt: new Date('2026-01-02T00:00:00.000Z')
+    })
+    expect(stored.get('notion-b')?.markdown).toBeNull()
+  })
+})
+
+describe('deletePostsByNotionPageIds', () => {
+  it('deletes only the named posts, splitting a long list into several statements', async () => {
+    // Arrange
+    const ids = Array.from({ length: 120 }, (_, i) => `n${i}`)
+    db.insert(posts)
+      .values([...ids.map((id) => row(id, { notionPageId: id })), row('keep')])
+      .run()
+
+    // Act
+    const statements = deletePostsByNotionPageIds(ids)
+    await batch(statements)
+
+    // Assert
+    expect(statements).toHaveLength(3)
+    expect(
+      db
+        .select()
+        .from(posts)
+        .all()
+        .map((post) => post.id)
+    ).toEqual(['keep'])
+  })
+
+  it('makes no statements for an empty list', () => {
+    // Arrange
+    const ids: string[] = []
+
+    // Act
+    const statements = deletePostsByNotionPageIds(ids)
+
+    // Assert
+    expect(statements).toEqual([])
+  })
+})
+
+describe('upsertPost', () => {
+  it('stores a post, then updates the one for the same Notion page', async () => {
+    // Arrange
+    const { id: _id, ...fields } = row('a')
+    const post = { ...fields, categoryId: categoryId('Dev') }
+
+    // Act
+    await batch([upsertPost(post), upsertPost({ ...post, title: 'Renamed' })])
+
+    // Assert
+    const stored = db.select().from(posts).where(eq(posts.notionPageId, 'notion-a')).all()
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toMatchObject({ title: 'Renamed', categoryId: 'cat-dev' })
+  })
+})
+
+describe('upsertCategories', () => {
+  it('stores every category in the map', async () => {
+    // Arrange
+    const wanted = new Map<string, string | null>([
+      ['Lab', 'n-lab'],
+      ['Misc', null]
+    ])
+
+    // Act
+    await batch(upsertCategories(wanted))
+
+    // Assert
+    const names = db
+      .select()
+      .from(categories)
+      .all()
+      .map((category) => category.name)
+      .sort()
+    expect(names).toEqual(['Dev', 'Lab', 'Misc'])
   })
 })

@@ -1,7 +1,6 @@
-import { inArray } from 'drizzle-orm'
-import { batch, db, type Statement } from '@/db'
-import { addCategory, categoryId } from '@/db/queries/categories'
-import { posts } from '@/db/schema'
+import { batch, type Statement } from '@/db'
+import { categoryId, upsertCategories } from '@/db/queries/categories'
+import { deletePostsByNotionPageIds, getStoredPosts, upsertPost } from '@/db/queries/posts'
 import { imageStore, type ImageSummary } from '@/lib/storage/images'
 import { getPageMarkdown, markdownToHtml } from '@/lib/notion/client'
 import { fetchPosts } from '@/lib/notion/guides'
@@ -24,7 +23,6 @@ export type SyncResult = {
 
 // Notion allows about three requests a second, and the client retries when it is told to slow down
 const CONCURRENCY = 3
-const DELETE_CHUNK = 50
 
 let running: Promise<SyncResult> | undefined
 
@@ -41,13 +39,7 @@ async function run(): Promise<SyncResult> {
   const images = imageStore()
   const pages = await fetchPosts()
 
-  const stored = new Map(
-    (
-      await db
-        .select({ notionPageId: posts.notionPageId, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt })
-        .from(posts)
-    ).map((row) => [row.notionPageId, row])
-  )
+  const stored = await getStoredPosts()
 
   // Guides are matched by the Notion page they came from (notion_page_id); each gets its own UUID as `id` when first stored
   // Only pages that are new or were edited since the last sync need their content fetched again
@@ -80,15 +72,12 @@ async function run(): Promise<SyncResult> {
   // A Notion database with no pages is more likely a failed request than an emptied blog, so keep what is stored
   const inNotion = new Set(pages.map((page) => page.id))
   const gone = pages.length > 0 ? [...stored.keys()].filter((id) => !inNotion.has(id)) : []
-  // D1 allows 100 values in one statement, so the ids are removed a few at a time
-  for (let i = 0; i < gone.length; i += DELETE_CHUNK) {
-    writes.push(db.delete(posts).where(inArray(posts.notionPageId, gone.slice(i, i + DELETE_CHUNK))))
-  }
+  writes.push(...deletePostsByNotionPageIds(gone))
 
   // A category has to exist before the guides that use it
   const categoryNotionIds = new Map<string, string | null>()
   for (const page of pages) categoryNotionIds.set(page.category, categoryNotionIds.get(page.category) ?? page.categoryNotionId)
-  for (const [name, notionId] of categoryNotionIds) writes.push(...addCategory(name, notionId))
+  writes.push(...upsertCategories(categoryNotionIds))
 
   for (const page of pages) {
     const row = {
@@ -103,7 +92,7 @@ async function run(): Promise<SyncResult> {
       createdAt: new Date(page.createdAt),
       updatedAt: new Date(page.editedAt)
     }
-    writes.push(db.insert(posts).values(row).onConflictDoUpdate({ target: posts.notionPageId, set: row }))
+    writes.push(upsertPost(row))
   }
   await batch(writes)
 

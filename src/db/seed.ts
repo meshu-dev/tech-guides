@@ -1,8 +1,7 @@
-import type { SQL } from 'drizzle-orm'
 import { db } from '@/db'
-import { addCategory, categoryId } from '@/db/queries/categories'
+import { categoryId, upsertCategories } from '@/db/queries/categories'
+import { upsertPost, type PostWrite } from '@/db/queries/posts'
 import { PostStatus } from '@/lib/enums'
-import { posts, type NewPostRow } from '@/db/schema'
 import { markdownToHtml } from '@/lib/notion/client'
 import seed from '@/db/seed.json' with { type: 'json' }
 
@@ -22,7 +21,7 @@ const guides: Seed[] = seed.guides
 const unknown = guides.find((guide) => !categories.some((category) => category.name === guide.category))
 if (unknown) throw new Error(`The guide "${unknown.title}" is in the category "${unknown.category}", which is not in the seed's categories`)
 
-const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<string> })[] = guides.map((guide) => ({
+const rows: PostWrite[] = guides.map((guide) => ({
   notionPageId: guide.notionPageId,
   categoryId: categoryId(guide.category),
   title: guide.title,
@@ -35,12 +34,11 @@ const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<string> })[] = g
   updatedAt: new Date(`${guide.date}T09:00:00.000Z`)
 }))
 
-db.transaction((tx) => {
-  for (const category of categories)
-    for (const statement of addCategory(category.name, category.notionId)) (statement as unknown as { run(): unknown }).run()
-  for (const row of rows) {
-    tx.insert(posts).values(row).onConflictDoUpdate({ target: posts.notionPageId, set: row }).run()
-  }
+const run = (statement: unknown) => (statement as { run(): unknown }).run()
+
+db.transaction(() => {
+  for (const statement of upsertCategories(new Map(categories.map((category) => [category.name, category.notionId])))) run(statement)
+  for (const row of rows) run(upsertPost(row))
 })
 
 console.log(`Seeded ${rows.length} guides in ${categories.length} categories`)
