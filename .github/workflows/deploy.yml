@@ -52,6 +52,7 @@ jobs:
       DEPLOY_TARGET: cloudflare
       D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
       NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+      SITE_URL: ${{ vars.SITE_URL }}
       R2_BUCKET: ${{ vars.R2_BUCKET }}
       R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
       # Secrets are only declared on the Worker when they are set here
@@ -62,16 +63,17 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version-file: '.node-version'
           cache: 'npm'
 
       - run: npm ci
 
+      # Built first, so a failed build leaves the database and the live site as they were
+      - run: npm run build:cloudflare
+
       # The migrations are plain SQL files made by Drizzle, applied to the D1 database before the new Worker goes live
       - name: Apply database migrations to D1
         run: npx cf d1 migrations apply "$D1_DATABASE_ID" --dir drizzle
-
-      - run: npm run build:cloudflare
 
       # The secrets are uploaded with the new version. The file names them; the values come from the environment.
       - name: Deploy

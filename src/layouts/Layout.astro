@@ -3,9 +3,11 @@ import '@/styles/global.css'
 import Sidebar from '@/components/Sidebar.astro'
 import { getPosts } from '@/db/queries/posts'
 
-type Props = { title: string; description?: string; rail?: boolean }
+type Props = { title: string; description?: string; rail?: boolean; canonical?: boolean }
 // A guide with a table of contents fills the "rail" slot, a third column that shows on wide screens
-const { title, description, rail: hasRail = false } = Astro.props
+const { title, description, rail: hasRail = false, canonical = true } = Astro.props
+// Only known when SITE_URL is set
+const address = canonical && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined
 
 const posts = await getPosts()
 const counts = new Map<string, number>()
@@ -24,6 +26,7 @@ const categories = [
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     {description && <meta name="description" content={description} />}
+    {address && <link rel="canonical" href={address} />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

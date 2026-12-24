@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version-file: '.node-version'
           cache: 'npm'
 
       - run: npm ci
@@ -26,6 +26,12 @@ jobs:
       - run: npm run db:seed
       - run: npm run build
 
+      # The same check the deploy relies on. The database id and bucket only have to be present, not real.
+      - run: npm run build:cloudflare
+        env:
+          D1_DATABASE_ID: '00000000-0000-0000-0000-000000000000'
+          R2_BUCKET: 'ci-bucket'
+
   lint:
     name: Run lint and type check
     runs-on: ubuntu-latest
@@ -34,7 +40,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version-file: '.node-version'
           cache: 'npm'
 
       - run: npm ci
@@ -48,7 +54,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version-file: '.node-version'
           cache: 'npm'
 
       - run: npm ci
@@ -62,7 +68,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'
+          node-version-file: '.node-version'
           cache: 'npm'
 
       - run: npm ci

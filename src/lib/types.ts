@@ -19,7 +19,7 @@ export type Post = {
   editedAt: string
 }
 
-/** A row of the posts table with the name and Notion id of its category, as the posts queries select it */
-export type PostWithCategory = { post: PostRow; category: string; categoryNotionId: string | null }
+/** A row of the posts table, without its content, with the name and Notion id of its category, as the posts queries select it */
+export type PostWithCategory = { post: Omit<PostRow, 'markdown' | 'html'>; category: string; categoryNotionId: string | null }
 
 export type Property = PageObjectResponse['properties'][string]

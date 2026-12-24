@@ -5,18 +5,17 @@ import { structureHeadings } from '@/lib/notion/headings'
 import type { Property } from '@/lib/types'
 
 // Nothing in this file knows what the pages are about, so it works for any Notion database.
-// Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
-const token = process.env.NOTION_TOKEN ?? import.meta.env?.NOTION_TOKEN
+// Read from the environment, never import.meta.env, so no secret is written into a build (see astro.config.mjs)
+const token = process.env.NOTION_TOKEN
 // Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
-const databaseId =
-  (process.env.NOTION_DATABASE_ID ?? import.meta.env?.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
+const databaseId = (process.env.NOTION_DATABASE_ID ?? '').replace(/-/g, '').match(/[0-9a-f]{32}/i)?.[0] ?? ''
 
 function client() {
   if (!token || !databaseId) {
     throw new Error('Set NOTION_TOKEN and NOTION_DATABASE_ID (see .env.example)')
   }
   // NOTION_BASE_URL is only for pointing tests at a fake API
-  return new Client({ auth: token, baseUrl: process.env.NOTION_BASE_URL ?? import.meta.env?.NOTION_BASE_URL })
+  return new Client({ auth: token, baseUrl: process.env.NOTION_BASE_URL || undefined })
 }
 
 export type FetchPagesOptions = {

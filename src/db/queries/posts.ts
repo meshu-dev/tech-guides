@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, type SQL } from 'drizzle-orm'
 import { db, type Statement } from '@/db'
 import { PostStatus } from '@/lib/enums'
 import { categories, posts, type NewPostRow } from '@/db/schema'
@@ -9,6 +9,9 @@ import type { Post, PostWithCategory } from '@/lib/types'
  * The guides the site shows come from the posts table, and only those with the status Done. Notion is only read by the sync (POST /api/sync),
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
+
+// Lists and lookups leave out the content, which only a guide's own page needs
+const { markdown: _markdown, html: _html, ...postColumns } = getTableColumns(posts)
 
 const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Post => ({
   id: row.id,
@@ -26,7 +29,7 @@ const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Po
 /** Every guide, newest first. Empty until a sync has stored one with the status Done. */
 export async function getPosts(): Promise<Post[]> {
   const rows = await db
-    .select({ post: posts, category: categories.name, categoryNotionId: categories.notionId })
+    .select({ post: postColumns, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(eq(posts.status, PostStatus.Done))
@@ -37,7 +40,7 @@ export async function getPosts(): Promise<Post[]> {
 /** The guide at an address, or undefined when there is none */
 export async function getPostBySlug(slug: string): Promise<Post | undefined> {
   const [row] = await db
-    .select({ post: posts, category: categories.name, categoryNotionId: categories.notionId })
+    .select({ post: postColumns, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(and(eq(posts.slug, slug), eq(posts.status, PostStatus.Done)))

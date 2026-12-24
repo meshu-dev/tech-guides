@@ -1,10 +1,16 @@
 // @ts-check
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
 import node from '@astrojs/node'
 import svelte from '@astrojs/svelte'
 import tailwindcss from '@tailwindcss/vite'
+
+// The site reads its settings from process.env only. Vite writes import.meta.env values into the built files, which
+// would put the secrets in dist/, so .env is loaded here instead. Variables already set are kept.
+const envFile = fileURLToPath(new URL('./.env', import.meta.url))
+if (existsSync(envFile)) process.loadEnvFile(envFile)
 
 // Lerd runs the dev server with HOST (the address its nginx proxies to),
 // PORT and ALLOWED_HOSTS set; Astro only honours them when told to
@@ -16,6 +22,8 @@ const onCloudflare = process.env.DEPLOY_TARGET === 'cloudflare'
 
 // https://astro.build/config
 export default defineConfig({
+  // The site's public address, used for canonical links
+  site: process.env.SITE_URL || undefined,
   // On Node the pages are built as static files, and only routes marked `prerender = false` (the sync webhook) run on
   // the server. On Cloudflare every page is rendered on demand, because D1 can only be read from inside the Worker.
   output: onCloudflare ? 'server' : 'static',
