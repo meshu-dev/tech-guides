@@ -450,4 +450,19 @@ describe('syncPosts', () => {
       ])
     )
   })
+
+  it('renders an unchanged guide again from its stored markdown', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a')])
+    await syncPosts()
+    db.update(posts).set({ html: 'old rendering' }).run()
+    mocks.getPostMarkdown.mockClear()
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    expect(stored()[0].html).toBe('<p>markdown of a (images stored)</p>')
+    expect(mocks.getPostMarkdown).not.toHaveBeenCalled()
+  })
 })

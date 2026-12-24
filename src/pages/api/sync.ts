@@ -23,7 +23,7 @@ function authorised(request: Request, secret: string) {
  * webhook sender is willing to wait. Add ?wait=true to hold the request open and get the result instead.
  */
 export const POST: APIRoute = async ({ request, url, locals }) => {
-  const secret = process.env.WEBHOOK_SECRET ?? import.meta.env.WEBHOOK_SECRET
+  const secret = process.env.WEBHOOK_SECRET
   if (!secret) return json({ error: 'WEBHOOK_SECRET is not set on the server.' }, 503)
   if (!authorised(request, secret)) return json({ error: 'Send the webhook secret as a bearer token.' }, 401)
 

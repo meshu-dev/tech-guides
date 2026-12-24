@@ -10,7 +10,7 @@ const guides = posts.map((post) => ({
   title: post.title,
   category: post.category,
   date: post.createdAt.slice(0, 10),
-  dateLabel: formatDate(post.createdAt.slice(0, 10))
+  dateLabel: formatDate(post.createdAt)
 }))
 ---
 

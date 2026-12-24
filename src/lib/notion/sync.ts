@@ -64,15 +64,16 @@ async function run(): Promise<SyncResult> {
     )
   })
 
-  const toRow = (page: Post, content?: { markdown: string; html: string }): PostWrite => ({
+  const toRow = (page: Post, markdown: string | null): PostWrite => ({
     title: page.title,
     slug: slugs.get(page.id)!,
     categoryId: categoryId(page.category),
     status: page.status,
     publishedAt: page.publishedAt,
     notionPageId: page.id,
-    markdown: content?.markdown ?? stored.get(page.id)?.markdown ?? null,
-    html: content?.html ?? stored.get(page.id)?.html ?? null,
+    markdown,
+    // Rendered on every sync, so a change to markdownToHtml reaches guides that were not edited in Notion
+    html: markdown === null ? null : markdownToHtml(markdown),
     createdAt: new Date(page.createdAt),
     updatedAt: new Date(page.editedAt)
   })
@@ -95,7 +96,9 @@ async function run(): Promise<SyncResult> {
   writes.push(...moved.map((page) => setSlug(page.id, slugs.get(page.id)!)))
 
   const changedIds = new Set(changed.map((page) => page.id))
-  writes.push(...writable.filter((page) => !changedIds.has(page.id)).map((page) => upsertPost(toRow(page))))
+  writes.push(
+    ...writable.filter((page) => !changedIds.has(page.id)).map((page) => upsertPost(toRow(page, stored.get(page.id)?.markdown ?? null)))
+  )
   await batch(writes)
 
   // Then the new and edited guides, saved a few at a time. A sync that is cut short keeps what it saved, and the next
@@ -106,7 +109,7 @@ async function run(): Promise<SyncResult> {
       changed.slice(i, i + CONCURRENCY).map(async (page) => {
         const stored = await images.store(await getPageMarkdown(page.id))
         for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
-        return toRow(page, { markdown: stored.markdown, html: markdownToHtml(stored.markdown) })
+        return toRow(page, stored.markdown)
       })
     )
     await batch(rows.map(upsertPost))

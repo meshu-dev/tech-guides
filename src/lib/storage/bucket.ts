@@ -16,11 +16,11 @@ export type Bucket = {
 /** Opens the R2 bucket named in the environment, or says which settings are missing */
 export function openBucket(): Bucket {
   const settings = {
-    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID ?? import.meta.env.R2_ACCOUNT_ID,
-    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID ?? import.meta.env.R2_ACCESS_KEY_ID,
-    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY ?? import.meta.env.R2_SECRET_ACCESS_KEY,
-    R2_BUCKET: process.env.R2_BUCKET ?? import.meta.env.R2_BUCKET,
-    R2_PUBLIC_URL: process.env.R2_PUBLIC_URL ?? import.meta.env.R2_PUBLIC_URL
+    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_BUCKET: process.env.R2_BUCKET,
+    R2_PUBLIC_URL: process.env.R2_PUBLIC_URL
   }
   const missing = Object.entries(settings)
     .filter(([, value]) => !value)
@@ -29,7 +29,7 @@ export function openBucket(): Bucket {
 
   const name = settings.R2_BUCKET!
   // R2_ENDPOINT is only for pointing tests at a fake S3 server
-  const endpoint = process.env.R2_ENDPOINT ?? import.meta.env.R2_ENDPOINT ?? `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+  const endpoint = process.env.R2_ENDPOINT || `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
 
   const s3 = new S3Client({
     region: 'auto',

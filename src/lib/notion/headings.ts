@@ -1,21 +1,9 @@
+import { slugify, unescapeHtml } from '@/lib/text'
+
 const heading = /<h([1-6])>([\s\S]*?)<\/h\1>/g
 const contentsMarker = '<!--contents-->'
 
-const decode = (text: string) =>
-  text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-
-const textOf = (html: string) => decode(html.replace(/<[^>]+>/g, '')).trim()
-
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+const textOf = (html: string) => unescapeHtml(html.replace(/<[^>]+>/g, '')).trim()
 
 type Entry = { level: number; id: string; text: string }
 
