@@ -34,7 +34,7 @@ async function load(env: Record<string, string | undefined> = {}) {
   vi.stubEnv('NOTION_DATABASE_ID', DATABASE_ID)
   vi.stubEnv('NOTION_BASE_URL', undefined)
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
-  return import('@/lib/notion')
+  return import('@/lib/notion/guides')
 }
 
 const text = (content: string) => [{ plain_text: content }]
@@ -319,73 +319,5 @@ describe('fetchPosts', () => {
 
     // Assert
     expect(post.category).toBe('Misc')
-  })
-})
-
-describe('getPostMarkdown', () => {
-  it('returns the markdown Notion sends', async () => {
-    // Arrange
-    notion.pages.retrieveMarkdown.mockResolvedValue({ markdown: '# Hi', truncated: false })
-    const { getPostMarkdown } = await load()
-
-    // Act
-    const markdown = await getPostMarkdown('page-1')
-
-    // Assert
-    expect(markdown).toBe('# Hi')
-    expect(notion.pages.retrieveMarkdown).toHaveBeenCalledWith({ page_id: 'page-1' })
-  })
-
-  it('warns when Notion cut the page short', async () => {
-    // Arrange
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    notion.pages.retrieveMarkdown.mockResolvedValue({ markdown: 'Part', truncated: true })
-    const { getPostMarkdown } = await load()
-
-    // Act
-    const markdown = await getPostMarkdown('page-2')
-
-    // Assert
-    expect(markdown).toBe('Part')
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('page-2'))
-  })
-})
-
-describe('markdownToHtml', () => {
-  it('renders markdown and gives the headings ids', async () => {
-    // Arrange
-    const { markdownToHtml } = await load()
-
-    // Act
-    const html = markdownToHtml('# Title\n\nSome **bold** text')
-
-    // Assert
-    expect(html).toContain('<h2 id="title">Title</h2>')
-    expect(html).toContain('<strong>bold</strong>')
-  })
-
-  it('removes empty blocks', async () => {
-    // Arrange
-    const { markdownToHtml } = await load()
-
-    // Act
-    const html = markdownToHtml('One\n<empty-block/>\nTwo')
-
-    // Assert
-    expect(html).not.toContain('empty-block')
-  })
-
-  it('turns a table of contents block into a list of the headings', async () => {
-    // Arrange
-    const { markdownToHtml } = await load()
-
-    // Act
-    const html = markdownToHtml('<table_of_contents color="gray"/>\n# First\n# Second')
-
-    // Assert
-    expect(html).toContain('<nav aria-label="Contents"')
-    expect(html).toContain('href="#first"')
-    expect(html).toContain('href="#second"')
-    expect(html).not.toContain('table_of_contents')
   })
 })

@@ -1,7 +1,7 @@
 ---
 import '@/styles/global.css'
 import Sidebar from '@/components/Sidebar.astro'
-import { getPosts } from '@/lib/posts'
+import { getPosts } from '@/db/queries/posts'
 
 type Props = { title: string; description?: string; rail?: boolean }
 // A guide with a table of contents fills the "rail" slot, a third column that shows on wide screens

@@ -1,9 +1,10 @@
 import { inArray } from 'drizzle-orm'
 import { batch, db, type Statement } from '@/db'
-import { addCategory, categoryId } from '@/db/categories'
+import { addCategory, categoryId } from '@/db/queries/categories'
 import { posts } from '@/db/schema'
 import { imageStore, type ImageSummary } from '@/lib/storage/images'
-import { fetchPosts, getPostMarkdown, markdownToHtml } from '@/lib/notion'
+import { getPageMarkdown, markdownToHtml } from '@/lib/notion/client'
+import { fetchPosts } from '@/lib/notion/guides'
 
 export type SyncResult = {
   /** Pages in the Notion database */
@@ -67,7 +68,7 @@ async function run(): Promise<SyncResult> {
   for (let i = 0; i < changed.length; i += CONCURRENCY) {
     await Promise.all(
       changed.slice(i, i + CONCURRENCY).map(async (page) => {
-        const stored = await images.store(await getPostMarkdown(page.id))
+        const stored = await images.store(await getPageMarkdown(page.id))
         for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
         content.set(page.id, { markdown: stored.markdown, html: markdownToHtml(stored.markdown) })
       })

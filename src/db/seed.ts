@@ -1,9 +1,9 @@
 import type { SQL } from 'drizzle-orm'
 import { db } from '@/db'
-import { addCategory, categoryId } from '@/db/categories'
+import { addCategory, categoryId } from '@/db/queries/categories'
 import { PostStatus } from '@/lib/enums'
 import { posts, type NewPostRow } from '@/db/schema'
-import { markdownToHtml } from '@/lib/notion'
+import { markdownToHtml } from '@/lib/notion/client'
 import seed from '@/db/seed.json' with { type: 'json' }
 
 // Sample guides for trying the site without Notion, read from seed.json. They are written the way Notion's markdown comes back

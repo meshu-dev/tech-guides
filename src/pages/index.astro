@@ -1,7 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro'
 import GuideList from '@/components/GuideList.svelte'
-import { getPosts } from '@/lib/posts'
+import { getPosts } from '@/db/queries/posts'
 import { formatDate } from '@/lib/ui/format'
 
 const posts = await getPosts()

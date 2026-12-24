@@ -1,10 +1,10 @@
 import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { marked } from 'marked'
-import { PostStatus, postStatuses } from '@/lib/enums'
 import { structureHeadings } from '@/lib/notion/headings'
-import type { Post, Property } from '@/lib/types'
+import type { Property } from '@/lib/types'
 
+// Nothing in this file knows what the pages are about, so it works for any Notion database.
 // Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
 const token = process.env.NOTION_TOKEN ?? import.meta.env?.NOTION_TOKEN
 // Accepts a bare ID, a dashed ID, or a whole pasted URL: the database ID is the first 32 hex characters
@@ -19,45 +19,13 @@ function client() {
   return new Client({ auth: token, baseUrl: process.env.NOTION_BASE_URL ?? import.meta.env?.NOTION_BASE_URL })
 }
 
-const plain = (items: { plain_text: string }[]) => items.map((item) => item.plain_text).join('')
-
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-
-function toPost(page: PageObjectResponse): Post {
-  const properties = Object.entries(page.properties)
-  const find = <T extends Property['type']>(name: string, type: T) =>
-    properties.find(([key, value]) => key.toLowerCase() === name && value.type === type)?.[1] as Extract<Property, { type: T }> | undefined
-
-  const titleProperty = properties.find(([, value]) => value.type === 'title')?.[1] as Extract<Property, { type: 'title' }> | undefined
-  const title = titleProperty ? plain(titleProperty.title) : 'Untitled'
-  // The slug comes from the URL property (a URL or text property), then the title
-  const urlProperty = find('url', 'url')?.url ?? plain(find('url', 'rich_text')?.rich_text ?? [])
-  // A whole address (https://site/my-guide) gives its last part
-  const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
-  const category = find('category', 'select')?.select
-  const publishedAt = find('date', 'date')?.date?.start ?? null
-  const statusName = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name
-  const status = postStatuses.find((known) => known === statusName) ?? PostStatus.NotStarted
-
-  return {
-    id: page.id,
-    category: category?.name ?? 'Misc',
-    categoryNotionId: category?.id ?? null,
-    title,
-    slug,
-    status,
-    publishedAt,
-    createdAt: page.created_time,
-    editedAt: page.last_edited_time
-  }
+export type FetchPagesOptions = {
+  /** The name of a checkbox property. When the database has one, only the pages where it is ticked are returned. */
+  tickedProperty?: string
 }
 
-/** Fetches the list from Notion, newest first. If the database has a "Published" checkbox only ticked posts are returned, otherwise every page is. */
-export async function fetchPosts(): Promise<Post[]> {
+/** Every page of the database. */
+export async function fetchPages({ tickedProperty }: FetchPagesOptions = {}): Promise<PageObjectResponse[]> {
   const notion = client()
 
   // Notion databases hold their rows in a "data source"; use the first one
@@ -68,26 +36,43 @@ export async function fetchPosts(): Promise<Post[]> {
   const dataSource = database.data_sources[0].id
 
   const schema = await notion.dataSources.retrieve({ data_source_id: dataSource })
-  const published = Object.entries(schema.properties).find(
-    ([name, property]) => name.toLowerCase() === 'published' && property.type === 'checkbox'
-  )
+  const checkbox =
+    tickedProperty &&
+    Object.entries(schema.properties).find(
+      ([name, property]) => name.toLowerCase() === tickedProperty.toLowerCase() && property.type === 'checkbox'
+    )
 
   const pages: PageObjectResponse[] = []
   for await (const page of iteratePaginatedAPI(notion.dataSources.query, {
     data_source_id: dataSource,
-    ...(published && { filter: { property: published[0], checkbox: { equals: true } } })
+    ...(checkbox && { filter: { property: checkbox[0], checkbox: { equals: true } } })
   })) {
     if (isFullPage(page)) pages.push(page)
   }
-
-  return pages.map(toPost).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return pages
 }
 
-/** The post's content as markdown, straight from Notion's API. */
-export async function getPostMarkdown(id: string): Promise<string> {
+/** A page's content as markdown, straight from Notion's API. */
+export async function getPageMarkdown(id: string): Promise<string> {
   const page = await client().pages.retrieveMarkdown({ page_id: id })
   if (page.truncated) console.warn(`Notion truncated the markdown for page ${id}`)
   return page.markdown
+}
+
+/** The text of Notion's rich text. */
+export const plain = (items: { plain_text: string }[]) => items.map((item) => item.plain_text).join('')
+
+/** The property with this name (any letter case) and type, or undefined when the page has none. */
+export function findProperty<T extends Property['type']>(page: PageObjectResponse, name: string, type: T) {
+  return Object.entries(page.properties).find(([key, value]) => key.toLowerCase() === name.toLowerCase() && value.type === type)?.[1] as
+    | Extract<Property, { type: T }>
+    | undefined
+}
+
+/** The page's title, from whichever property is the title. */
+export function findTitle(page: PageObjectResponse): string | undefined {
+  const property = Object.values(page.properties).find((value) => value.type === 'title')
+  return property?.type === 'title' ? plain(property.title) : undefined
 }
 
 // Notion tags with nothing to show; browsers would treat them as unclosed elements

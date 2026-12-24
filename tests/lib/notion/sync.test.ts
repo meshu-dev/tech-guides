@@ -12,9 +12,9 @@ const mocks = vi.hoisted(() => ({
   store: vi.fn()
 }))
 
-vi.mock('@/lib/notion', () => ({
-  fetchPosts: mocks.fetchPosts,
-  getPostMarkdown: mocks.getPostMarkdown,
+vi.mock('@/lib/notion/guides', () => ({ fetchPosts: mocks.fetchPosts }))
+vi.mock('@/lib/notion/client', () => ({
+  getPageMarkdown: mocks.getPostMarkdown,
   markdownToHtml: (markdown: string) => `<p>${markdown}</p>`
 }))
 vi.mock('@/lib/storage/images', () => ({ imageStore: mocks.imageStore }))

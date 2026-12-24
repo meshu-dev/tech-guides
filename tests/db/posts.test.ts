@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { db } from '@/db'
 import { categories, posts } from '@/db/schema'
-import { getPostBySlug, getPostHtml, getPosts } from '@/lib/posts'
+import { getPostBySlug, getPostHtml, getPosts } from '@/db/queries/posts'
 
 const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): typeof posts.$inferInsert => ({
   id,
