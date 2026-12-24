@@ -1,7 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro'
-import CodeBlock from '@/components/guides/CodeBlock.svelte'
-import TableOfContents from '@/components/guides/TableOfContents.svelte'
+import CodeBlock from '@/components/posts/CodeBlock.svelte'
+import TableOfContents from '@/components/posts/TableOfContents.svelte'
 import { getPostBySlug, getPostHtml, getPosts } from '@/db/queries/posts'
 import { excerpt } from '@/lib/ui/excerpt'
 import { formatMonth } from '@/lib/ui/format'
@@ -36,7 +36,7 @@ const commands = segments.filter((segment) => segment.type === 'code').length
     Back to guides
   </a>
 
-  <article class="guide">
+  <article class="post">
     <header class="space-y-3">
       <p class="font-mono text-[13px] font-medium text-mint">
         {post.category}

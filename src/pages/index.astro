@@ -1,12 +1,12 @@
 ---
 import Layout from '@/layouts/Layout.astro'
-import GuideList from '@/components/guides/GuideList.svelte'
+import PostList from '@/components/posts/PostList.svelte'
 import { getPosts } from '@/db/queries/posts'
 import { formatDate } from '@/lib/ui/format'
 
 const posts = await getPosts()
-const guides = posts.map((post) => {
-  // A guide without a published date shows the day it was created in Notion
+const items = posts.map((post) => {
+  // A post without a published date shows the day it was created in Notion
   const date = (post.publishedAt ?? post.createdAt).slice(0, 10)
   return {
     slug: post.slug,
@@ -19,5 +19,5 @@ const guides = posts.map((post) => {
 ---
 
 <Layout title="Tech Guides" description="Setup guides for machines, servers and tools.">
-  <GuideList client:load guides={guides} />
+  <PostList client:load posts={items} />
 </Layout>

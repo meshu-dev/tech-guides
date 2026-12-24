@@ -60,9 +60,9 @@
   color-scheme: dark;
 }
 
-/* A guide's content. Its HTML comes from markdown, so the elements are styled here rather than with classes of their own. */
+/* A post's content. Its HTML comes from markdown, so the elements are styled here rather than with classes of their own. */
 @layer components {
-  .guide {
+  .post {
     @apply flex max-w-2xl flex-col gap-4;
 
     & [data-contents-inline] {

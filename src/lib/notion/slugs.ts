@@ -16,33 +16,28 @@ export function assignSlugs(pages: Post[], stored: Map<string, { slug: string }>
   const holds = (page: Post) => Number(stored.get(page.id)?.slug === page.slug)
   const ordered = [...pages].sort((a, b) => holds(b) - holds(a) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 
-  const clashing = new Set<string>()
-  let slugs: Map<string, string>
-  let found: boolean
+  const owners = new Map<string, Post>()
+  const clashing = new Set<Post>()
 
-  // A guide that stays at its old address takes that address from whoever asked for it, so go round until nothing changes
-  do {
-    found = false
-    slugs = new Map()
-    for (const page of ordered) {
-      const old = stored.get(page.id)?.slug
-      if (clashing.has(page.id) && old) slugs.set(page.id, old)
-    }
-    const taken = new Set(slugs.values())
-    for (const page of ordered) {
-      if (clashing.has(page.id)) continue
-      if (taken.has(page.slug)) {
-        clashing.add(page.id)
-        found = true
-      } else {
-        taken.add(page.slug)
-        slugs.set(page.id, page.slug)
-      }
-    }
-  } while (found)
+  // A stored guide that loses goes back to its old address, moving on whoever had just taken it. A page moved back is
+  // never moved again, because no other stored guide has that old address.
+  const lose = (page: Post) => {
+    clashing.add(page)
+    const old = stored.get(page.id)?.slug
+    if (!old) return
+    const evicted = owners.get(old)
+    owners.set(old, page)
+    if (evicted) lose(evicted)
+  }
 
+  for (const page of ordered) {
+    if (owners.has(page.slug)) lose(page)
+    else owners.set(page.slug, page)
+  }
+
+  const slugs = new Map([...owners].map(([slug, page]) => [page.id, slug]))
   const clashes: SlugClash[] = ordered
-    .filter((page) => clashing.has(page.id))
+    .filter((page) => clashing.has(page))
     .map((page) => ({ title: page.title, slug: page.slug, keptSlug: slugs.get(page.id) ?? null }))
 
   return { slugs, clashes }

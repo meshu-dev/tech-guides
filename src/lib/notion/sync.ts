@@ -4,7 +4,7 @@ import { deletePostsByNotionPageIds, getStoredPosts, setSlug, upsertPost, type P
 import { imageStore, type ImageSummary } from '@/lib/storage/images'
 import type { Post } from '@/lib/types'
 import { getPageMarkdown, markdownToHtml } from '@/lib/notion/client'
-import { fetchPosts } from '@/lib/notion/guides'
+import { fetchPosts } from '@/lib/notion/posts'
 import { assignSlugs, type SlugClash } from '@/lib/notion/slugs'
 
 export type SyncResult = {

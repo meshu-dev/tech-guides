@@ -34,7 +34,7 @@ async function load(env: Record<string, string | undefined> = {}) {
   vi.stubEnv('NOTION_DATABASE_ID', DATABASE_ID)
   vi.stubEnv('NOTION_BASE_URL', undefined)
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
-  return import('@/lib/notion/guides')
+  return import('@/lib/notion/posts')
 }
 
 const text = (content: string) => [{ plain_text: content }]

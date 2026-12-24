@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   store: vi.fn()
 }))
 
-vi.mock('@/lib/notion/guides', () => ({ fetchPosts: mocks.fetchPosts }))
+vi.mock('@/lib/notion/posts', () => ({ fetchPosts: mocks.fetchPosts }))
 vi.mock('@/lib/notion/client', () => ({
   getPageMarkdown: mocks.getPostMarkdown,
   markdownToHtml: (markdown: string) => `<p>${markdown}</p>`
@@ -464,5 +464,31 @@ describe('syncPosts', () => {
     // Assert
     expect(stored()[0].html).toBe('<p>markdown of a (images stored)</p>')
     expect(mocks.getPostMarkdown).not.toHaveBeenCalled()
+  })
+
+  it('takes an address back from a page that had just claimed it', async () => {
+    // Arrange
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([
+      page('a'),
+      page('b', { slug: 'guide-a', createdAt: '2026-03-01T00:00:00.000Z' }),
+      page('c', { slug: 'guide-b' })
+    ])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result.slugClashes).toEqual([
+      { title: 'Guide c', slug: 'guide-b', keptSlug: null },
+      { title: 'Guide b', slug: 'guide-a', keptSlug: 'guide-b' }
+    ])
+    expect(
+      stored()
+        .map((row) => row.notionPageId)
+        .sort()
+    ).toEqual(['a', 'b'])
   })
 })
