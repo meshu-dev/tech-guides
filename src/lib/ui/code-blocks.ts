@@ -20,3 +20,6 @@ export function splitCodeBlocks(html: string): Segment[] {
   if (rest.trim()) segments.push({ type: 'html', html: rest })
   return segments
 }
+
+/** Whether any line starts with a space or tab. Wrapping such code would put the rest of a long line at the left edge, as if it were not indented. */
+export const isIndented = (code: string) => /^[ \t]+\S/m.test(code)

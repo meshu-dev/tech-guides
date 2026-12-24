@@ -71,6 +71,10 @@
     & span[color='yellow'] {
       @apply rounded-sm bg-accent/20 px-1;
     }
+    /* On touch screens each contents link is a full row, big enough to tap */
+    & [data-contents-inline] a {
+      @apply pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center;
+    }
     & table {
       @apply w-full border-collapse;
     }

@@ -18,6 +18,7 @@
   }
 </script>
 
+<!-- The search text is at least 16px, or Safari on an iPhone zooms in when it is tapped -->
 <form action="/" role="search" onsubmit={(event) => filter.onHome && event.preventDefault()}>
   <input
     id="q"
@@ -27,7 +28,7 @@
     aria-label="Search guides"
     autocomplete="off"
     bind:value={filter.q}
-    class="w-full rounded-lg border border-rule bg-panel px-3 py-2.5 font-mono text-[15px] text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-accent/30"
+    class="w-full rounded-lg border border-rule bg-panel px-3 py-2.5 font-mono text-base text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-accent/30"
   />
 </form>
 
@@ -37,7 +38,7 @@
       href={href(category.name)}
       onclick={(event) => show(event, category.name)}
       aria-current={filter.onHome && filter.category === category.name}
-      class="flex items-baseline justify-between gap-2 border-b-2 border-transparent py-1.5 font-medium text-muted hover:text-ink aria-[current=true]:border-accent aria-[current=true]:text-ink md:rounded-md md:border-b-0 md:border-l-2 md:px-2.5 md:hover:bg-panel md:aria-[current=true]:bg-panel"
+      class="flex items-baseline justify-between gap-2 border-b-2 border-transparent py-1.5 font-medium text-muted hover:text-ink pointer-coarse:py-2 aria-[current=true]:border-accent aria-[current=true]:text-ink md:rounded-md md:border-b-0 md:border-l-2 md:px-2.5 md:hover:bg-panel md:aria-[current=true]:bg-panel"
     >
       {category.name}
       <span class="font-mono text-[13px]">{category.count}</span>

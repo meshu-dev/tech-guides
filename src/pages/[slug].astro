@@ -32,7 +32,10 @@ const commands = segments.filter((segment) => segment.type === 'code').length
 ---
 
 <Layout title={post.title} description={excerpt(html)} rail={Boolean(contents)}>
-  <a href="/" class="mb-6 inline-block font-mono text-sm font-medium text-muted hover:text-accent">
+  <a
+    href="/"
+    class="mb-6 inline-block font-mono text-sm font-medium text-muted hover:text-accent pointer-coarse:-mt-3 pointer-coarse:mb-3 pointer-coarse:py-3"
+  >
     Back to guides
   </a>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { splitCodeBlocks } from '@/lib/ui/code-blocks'
+import { isIndented, splitCodeBlocks } from '@/lib/ui/code-blocks'
 
 describe('splitCodeBlocks', () => {
   it('returns one html segment when there is no code', () => {
@@ -84,5 +84,29 @@ describe('splitCodeBlocks', () => {
 
     // Assert
     expect(segments).toEqual([{ type: 'code', language: 'sh', code: 'one\ntwo\n' }])
+  })
+})
+
+describe('isIndented', () => {
+  it('is true when a line starts with a space or tab', () => {
+    // Arrange
+    const codes = ['services:\n  app:\n', 'if (a) {\n\tb()\n}']
+
+    // Act
+    const results = codes.map(isIndented)
+
+    // Assert
+    expect(results).toEqual([true, true])
+  })
+
+  it('is false for plain commands and blank lines', () => {
+    // Arrange
+    const codes = ['docker pull floci/floci:latest', 'one\n   \ntwo\n', '']
+
+    // Act
+    const results = codes.map(isIndented)
+
+    // Assert
+    expect(results).toEqual([false, false, false])
   })
 })
