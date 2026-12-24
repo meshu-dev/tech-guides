@@ -55,7 +55,7 @@ const full = (id: string, title: string, extra: Record<string, unknown> = {}) =>
     Name: { type: 'title', title: text(title) },
     URL: { type: 'url', url: null },
     Status: { type: 'status', status: { name: 'Done' } },
-    Date: { type: 'date', date: { start: '2026-03-04' } },
+    Published: { type: 'date', date: { start: '2026-03-04' } },
     Category: { type: 'select', select: { id: 'opt-dev', name: 'Dev' } },
     ...extra
   })
@@ -285,9 +285,9 @@ describe('fetchPosts', () => {
     })
   })
 
-  it('leaves the published date empty when the Date property is empty', async () => {
+  it('leaves the published date empty when the Published date is empty', async () => {
     // Arrange
-    notion.results = [full('a', 'Undated', { Date: { type: 'date', date: null } })]
+    notion.results = [full('a', 'Undated', { Published: { type: 'date', date: null } })]
     const { fetchPosts } = await load()
 
     // Act

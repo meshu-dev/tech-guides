@@ -13,7 +13,7 @@ function toPost(page: PageObjectResponse): Post {
   // A whole address (https://site/my-guide) gives its last part
   const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
   const category = findProperty(page, 'category', 'select')?.select
-  const publishedAt = findProperty(page, 'date', 'date')?.date?.start ?? null
+  const publishedAt = findProperty(page, 'published', 'date')?.date?.start ?? null
   const statusName = findProperty(page, 'status', 'status')?.status?.name ?? findProperty(page, 'status', 'select')?.select?.name
   const status = postStatuses.find((known) => known === statusName) ?? PostStatus.NotStarted
 

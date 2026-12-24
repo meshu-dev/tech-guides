@@ -19,6 +19,7 @@ data/
 # environment variables
 .env
 .env.production
+.env.sync
 
 # macOS-specific files
 .DS_Store
