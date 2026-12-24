@@ -25,7 +25,7 @@ const page = (id: string, overrides: Partial<Post> = {}): Post => ({
   id,
   title: `Guide ${id}`,
   slug: `guide-${id}`,
-  date: '2026-01-01',
+  createdAt: '2026-01-01T09:00:00.000Z',
   category: 'Dev',
   categoryNotionId: 'notion-dev',
   status: 'Done',
@@ -66,15 +66,14 @@ describe('syncPosts', () => {
     expect(a).toMatchObject({
       title: 'Guide a',
       slug: 'guide-a',
-      date: '2026-01-01',
       status: 'Done',
       publishedAt: '2026-01-01',
       notionPageId: 'a',
       markdown: 'markdown of a (images stored)',
       html: '<p>markdown of a (images stored)</p>',
+      createdAt: new Date('2026-01-01T09:00:00.000Z'),
       updatedAt: new Date('2026-02-02T00:00:00.000Z')
     })
-    expect(a.createdAt).toBeInstanceOf(Date)
   })
 
   it('links each guide to its category, sharing one row per category', async () => {

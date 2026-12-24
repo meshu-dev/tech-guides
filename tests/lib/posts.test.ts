@@ -8,7 +8,7 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
   title: `Guide ${id}`,
   slug: `guide-${id}`,
   categoryId: 'cat-dev',
-  date: '2026-01-01',
+  createdAt: new Date('2026-01-01T09:00:00.000Z'),
   status: 'Done',
   publishedAt: '2026-01-01',
   notionPageId: `notion-${id}`,
@@ -66,9 +66,9 @@ describe('getPosts', () => {
     // Arrange
     db.insert(posts)
       .values([
-        row('old', { date: '2025-01-01', title: 'Old' }),
-        row('b', { date: '2026-06-01', title: 'B guide' }),
-        row('a', { date: '2026-06-01', title: 'A guide' })
+        row('old', { createdAt: new Date('2025-01-01T09:00:00.000Z'), title: 'Old' }),
+        row('b', { createdAt: new Date('2026-06-01T09:00:00.000Z'), title: 'B guide' }),
+        row('a', { createdAt: new Date('2026-06-01T09:00:00.000Z'), title: 'A guide' })
       ])
       .run()
 
@@ -107,7 +107,7 @@ describe('getPosts', () => {
         id: 'x',
         title: 'Guide x',
         slug: 'guide-x',
-        date: '2026-01-01',
+        createdAt: '2026-01-01T09:00:00.000Z',
         category: 'Dev',
         categoryNotionId: 'n-dev',
         status: 'Done',

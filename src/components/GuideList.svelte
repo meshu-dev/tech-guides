@@ -1,7 +1,7 @@
 <script lang="ts">
   import { filter, highlight, matches } from '@/lib/filter.svelte'
 
-  type Guide = { slug: string; title: string; category: string; date: string | null; dateLabel: string }
+  type Guide = { slug: string; title: string; category: string; date: string; dateLabel: string }
   const { guides }: { guides: Guide[] } = $props()
 
   const shown = $derived(guides.filter((guide) => matches(guide.title, guide.category)))
@@ -30,7 +30,7 @@
             {guide.category}
           </em>
         {/if}
-        <time datetime={guide.date ?? undefined} class="min-w-[6.4rem] text-right max-sm:min-w-0 max-sm:text-left">
+        <time datetime={guide.date} class="min-w-[6.4rem] text-right max-sm:min-w-0 max-sm:text-left">
           {guide.dateLabel}
         </time>
       </span>

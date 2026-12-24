@@ -145,7 +145,7 @@ describe('fetchPosts', () => {
 
   it('returns every page, newest first, with its details', async () => {
     // Arrange
-    notion.results = [full('a', 'Old', { Date: { type: 'date', date: { start: '2025-01-01' } } }), full('b', 'New')]
+    notion.results = [{ ...full('a', 'Old'), created_time: '2025-01-01T10:00:00.000Z' }, full('b', 'New')]
     const { fetchPosts } = await load()
 
     // Act
@@ -157,7 +157,7 @@ describe('fetchPosts', () => {
       id: 'b',
       title: 'New',
       slug: 'new',
-      date: '2026-03-04',
+      createdAt: '2026-01-01T10:00:00.000Z',
       publishedAt: '2026-03-04',
       category: 'Dev',
       categoryNotionId: 'opt-dev',
@@ -276,10 +276,16 @@ describe('fetchPosts', () => {
     const [post] = await fetchPosts()
 
     // Assert
-    expect(post).toMatchObject({ title: 'Untitled', slug: 'untitled', date: '2026-05-06', category: 'Misc' })
+    expect(post).toMatchObject({
+      title: 'Untitled',
+      slug: 'untitled',
+      createdAt: '2026-05-06T08:00:00.000Z',
+      publishedAt: null,
+      category: 'Misc'
+    })
   })
 
-  it('uses the creation date when the Date property is empty', async () => {
+  it('leaves the published date empty when the Date property is empty', async () => {
     // Arrange
     notion.results = [full('a', 'Undated', { Date: { type: 'date', date: null } })]
     const { fetchPosts } = await load()
@@ -288,7 +294,7 @@ describe('fetchPosts', () => {
     const [post] = await fetchPosts()
 
     // Assert
-    expect(post.date).toBe('2026-01-01')
+    expect(post.publishedAt).toBeNull()
   })
 
   it('falls back to Misc when no category is chosen', async () => {

@@ -16,7 +16,7 @@ const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Po
   id: row.id,
   title: row.title,
   slug: row.slug,
-  date: row.date,
+  createdAt: row.createdAt.toISOString(),
   // Shown with a capital letter whatever the case it has in Notion; the stored value is left as it is
   category: capitalize(category),
   categoryNotionId,
@@ -34,7 +34,7 @@ export async function getPosts(): Promise<Post[]> {
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(eq(posts.status, PostStatus.Done))
-    .orderBy(desc(posts.date), desc(posts.title))
+    .orderBy(desc(posts.createdAt), desc(posts.title))
   if (rows.length === 0)
     throw new Error(`There are no finished guides in the database yet (only guides with the status Done are shown). ${syncHint}`)
 

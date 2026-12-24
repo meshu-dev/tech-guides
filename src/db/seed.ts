@@ -14,7 +14,7 @@ import seed from '@/db/seed.json' with { type: 'json' }
 // Run with `npm run db:seed`. Running it again resets these guides; the guides from Notion are left alone.
 
 type SeedCategory = { notionId: string; name: string }
-type Seed = { slug: string; notionPageId: string; title: string; category: string; date: string; markdown: string }
+type Seed = { notionPageId: string; category: string; title: string; slug: string; date: string; markdown: string }
 
 const categories: SeedCategory[] = seed.categories
 const guides: Seed[] = seed.guides
@@ -24,14 +24,14 @@ if (unknown) throw new Error(`The guide "${unknown.title}" is in the category "$
 
 const rows: (Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<string> })[] = guides.map((guide) => ({
   notionPageId: guide.notionPageId,
+  categoryId: categoryId(guide.category),
   title: guide.title,
   slug: guide.slug,
-  categoryId: categoryId(guide.category),
-  date: guide.date,
-  status: PostStatus.Done,
-  publishedAt: guide.date,
   markdown: guide.markdown,
   html: markdownToHtml(guide.markdown),
+  status: PostStatus.Done,
+  publishedAt: guide.date,
+  createdAt: new Date(`${guide.date}T09:00:00.000Z`),
   updatedAt: new Date(`${guide.date}T09:00:00.000Z`)
 }))
 

@@ -39,7 +39,7 @@ function toPost(page: PageObjectResponse): Post {
   // A whole address (https://site/my-guide) gives its last part
   const slug = slugify(urlProperty.replace(/\/+$/, '').split('/').pop() ?? '') || slugify(title) || page.id
   const category = find('category', 'select')?.select
-  const date = find('date', 'date')?.date?.start ?? page.created_time.slice(0, 10)
+  const publishedAt = find('date', 'date')?.date?.start ?? null
   const statusName = find('status', 'status')?.status?.name ?? find('status', 'select')?.select?.name
   const status = postStatuses.find((known) => known === statusName) ?? PostStatus.NotStarted
 
@@ -47,8 +47,8 @@ function toPost(page: PageObjectResponse): Post {
     id: page.id,
     title,
     slug,
-    date,
-    publishedAt: date,
+    createdAt: page.created_time,
+    publishedAt,
     category: category?.name ?? 'Misc',
     categoryNotionId: category?.id ?? null,
     status,
@@ -80,7 +80,7 @@ export async function fetchPosts(): Promise<Post[]> {
     if (isFullPage(page)) pages.push(page)
   }
 
-  return pages.map(toPost).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  return pages.map(toPost).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 /** The post's content as markdown, straight from Notion's API. */

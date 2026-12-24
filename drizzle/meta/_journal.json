@@ -15,6 +15,13 @@
       "when": 1798021538664,
       "tag": "0001_notion_ids_and_uuids",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798075474730,
+      "tag": "0002_drop_date_use_notion_created_at",
+      "breakpoints": true
     }
   ]
 }

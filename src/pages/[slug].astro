@@ -39,7 +39,7 @@ const commands = segments.filter((segment) => segment.type === 'code').length
     <header class="space-y-3">
       <p class="font-mono text-[13px] font-medium text-mint">
         {post.category}
-        {post.date && ` · ${formatMonth(post.date)}`}
+        {` · ${formatMonth(post.createdAt.slice(0, 10))}`}
         {commands > 0 && ` · ${commands} ${commands === 1 ? 'command' : 'commands'}`}
       </p>
       <h1 class="text-4xl leading-[1.1] font-bold tracking-tight">{post.title}</h1>

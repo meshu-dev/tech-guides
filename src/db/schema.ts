@@ -17,7 +17,6 @@ export const categories = sqliteTable('categories', {
 export const posts = sqliteTable(
   'posts',
   {
-    /** The Notion page ID */
     /** The guide's own id, a UUID made when it is first stored */
     id: text('id')
       .primaryKey()
@@ -29,17 +28,15 @@ export const posts = sqliteTable(
       .references(() => categories.id),
     title: text('title').notNull(),
     slug: text('slug').notNull().unique(),
-    /** The guide's date as YYYY-MM-DD */
-    date: text('date'),
     /** The page's content as markdown, exactly as Notion returns it. Empty until the content has been fetched. */
     markdown: text('markdown'),
     /** The same content as HTML, ready to show on the guide's page. Empty until the content has been fetched. */
     html: text('html'),
     /** The guide's status as set in Notion */
     status: text('status', { enum: postStatuses }).notNull().default(PostStatus.NotStarted),
-    /** The day the guide was published, as YYYY-MM-DD */
+    /** The day the guide was published, as YYYY-MM-DD, from the Notion Date property. Empty when Notion has none. */
     publishedAt: text('published_at'),
-    /** When the guide was first stored */
+    /** When the page was created in Notion. It sorts the guides and is the date shown on them. */
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -47,7 +44,7 @@ export const posts = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
   (table) => [
-    index('posts_date_idx').on(table.date),
+    index('posts_created_at_idx').on(table.createdAt),
     index('posts_category_id_idx').on(table.categoryId),
     check('posts_status_check', sql`${table.status} in (${sql.raw(postStatuses.map((status) => `'${status}'`).join(', '))})`)
   ]

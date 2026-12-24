@@ -59,7 +59,7 @@ Database properties (names are not case sensitive):
 | Published | Checkbox | Only ticked posts are built |
 | URL | URL or text | Optional; the guide's address, defaults to the title as a slug |
 | Status | Status or select | Optional; stored as the guide's status |
-| Date | Date | Optional; newest first |
+| Date | Date | Optional; becomes the guide's published date |
 
 `NOTION_BASE_URL` is only for pointing tests at a fake Notion API.
 

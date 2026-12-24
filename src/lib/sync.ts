@@ -94,12 +94,12 @@ async function run(): Promise<SyncResult> {
       title: page.title,
       slug: page.slug,
       categoryId: categoryId(page.category),
-      date: page.date,
       status: page.status,
       publishedAt: page.publishedAt,
       notionPageId: page.id,
       markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
       html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
+      createdAt: new Date(page.createdAt),
       updatedAt: new Date(page.editedAt)
     }
     writes.push(db.insert(posts).values(row).onConflictDoUpdate({ target: posts.notionPageId, set: row }))
