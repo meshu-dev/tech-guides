@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { filter, syncWithAddress } from '@/lib/filter.svelte'
+  import { filter, syncWithAddress } from '@/lib/ui/filter.svelte'
 
   type Props = { categories: { name: string; count: number }[] }
   const { categories }: Props = $props()

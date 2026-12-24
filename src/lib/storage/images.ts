@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { openBucket } from '@/lib/bucket'
+import { openBucket } from '@/lib/storage/bucket'
 
 /**
  * Notion serves images from links that stop working after about an hour. This copies each image a guide uses to a

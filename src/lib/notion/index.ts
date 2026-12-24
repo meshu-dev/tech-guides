@@ -2,7 +2,7 @@ import { Client, isFullPage, iteratePaginatedAPI } from '@notionhq/client'
 import type { PageObjectResponse } from '@notionhq/client'
 import { marked } from 'marked'
 import { PostStatus, postStatuses } from '@/lib/enums'
-import { structureHeadings } from '@/lib/headings'
+import { structureHeadings } from '@/lib/notion/headings'
 import type { Post, Property } from '@/lib/types'
 
 // Read at runtime (process.env) when the built server runs, and from .env (import.meta.env) in dev and builds
@@ -45,13 +45,13 @@ function toPost(page: PageObjectResponse): Post {
 
   return {
     id: page.id,
-    title,
-    slug,
-    createdAt: page.created_time,
-    publishedAt,
     category: category?.name ?? 'Misc',
     categoryNotionId: category?.id ?? null,
+    title,
+    slug,
     status,
+    publishedAt,
+    createdAt: page.created_time,
     editedAt: page.last_edited_time
   }
 }

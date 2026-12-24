@@ -2,7 +2,7 @@
 import Layout from '@/layouts/Layout.astro'
 import GuideList from '@/components/GuideList.svelte'
 import { getPosts } from '@/lib/posts'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/ui/format'
 
 const posts = await getPosts()
 const guides = posts.map((post) => ({

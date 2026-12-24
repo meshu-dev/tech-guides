@@ -1,4 +1,5 @@
 import type { PageObjectResponse } from '@notionhq/client'
+import type { PostRow } from '@/db/schema'
 import type { PostStatus } from '@/lib/enums'
 
 export type Post = {
@@ -17,5 +18,8 @@ export type Post = {
   /** When the page was last edited in Notion */
   editedAt: string
 }
+
+/** A row of the posts table with the name and Notion id of its category, as the posts queries select it */
+export type PostWithCategory = { post: PostRow; category: string; categoryNotionId: string | null }
 
 export type Property = PageObjectResponse['properties'][string]

@@ -19,7 +19,7 @@ vi.mock('@aws-sdk/client-s3', () => ({
   }
 }))
 
-const { imageStore, imageUrls } = await import('@/lib/images')
+const { imageStore, imageUrls } = await import('@/lib/storage/images')
 
 const PUBLIC = 'https://cdn.example.com/guides'
 const sent = (kind: string) => aws.send.mock.calls.map(([command]) => command).filter((command) => command.kind === kind)

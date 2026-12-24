@@ -28,11 +28,11 @@ export default defineConfig({
     plugins: [tailwindcss()],
     resolve: {
       // The one place that decides which database and image bucket the site talks to: the local SQLite file and the S3
-      // API, or the Worker's own D1 database and R2 bucket (see src/db/index.ts and src/lib/images.ts)
+      // API, or the Worker's own D1 database and R2 bucket (see src/db/index.ts and src/lib/storage/images.ts)
       alias: onCloudflare
         ? {
             '@/db/driver': fileURLToPath(new URL('./src/db/d1.ts', import.meta.url)),
-            '@/lib/bucket': fileURLToPath(new URL('./src/lib/bucket-r2.ts', import.meta.url))
+            '@/lib/storage/bucket': fileURLToPath(new URL('./src/lib/storage/bucket-r2.ts', import.meta.url))
           }
         : {}
     }

@@ -7,7 +7,7 @@ const worker = vi.hoisted(() => ({
 // The Worker's own module does not exist outside a Worker, so it is replaced
 vi.mock('cloudflare:workers', () => worker)
 
-const { openBucket } = await import('@/lib/bucket-r2')
+const { openBucket } = await import('@/lib/storage/bucket-r2')
 
 beforeEach(() => {
   worker.env.R2_PUBLIC_URL = 'https://cdn.example.com/guides/'

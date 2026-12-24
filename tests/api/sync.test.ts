@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const sync = vi.hoisted(() => ({ syncPosts: vi.fn(), isSyncing: vi.fn() }))
-vi.mock('@/lib/sync', () => sync)
+vi.mock('@/lib/notion/sync', () => sync)
 
 const { POST, prerender } = await import('@/pages/api/sync')
 

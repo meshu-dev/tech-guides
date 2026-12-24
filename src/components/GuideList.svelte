@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { filter, highlight, matches } from '@/lib/filter.svelte'
+  import { filter, highlight, matches } from '@/lib/ui/filter.svelte'
 
   type Guide = { slug: string; title: string; category: string; date: string; dateLabel: string }
   const { guides }: { guides: Guide[] } = $props()

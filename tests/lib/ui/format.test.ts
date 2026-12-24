@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { capitalize, formatDate, formatMonth } from '@/lib/format'
+import { capitalize, formatDate, formatMonth } from '@/lib/ui/format'
 
 describe('formatDate', () => {
   it('writes the day, short month and year', () => {

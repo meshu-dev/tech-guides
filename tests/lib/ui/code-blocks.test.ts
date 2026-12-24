@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { splitCodeBlocks } from '@/lib/code-blocks'
+import { splitCodeBlocks } from '@/lib/ui/code-blocks'
 
 describe('splitCodeBlocks', () => {
   it('returns one html segment when there is no code', () => {

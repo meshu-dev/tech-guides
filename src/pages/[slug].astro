@@ -3,8 +3,8 @@ import Layout from '@/layouts/Layout.astro'
 import CodeBlock from '@/components/CodeBlock.svelte'
 import ContentsRail from '@/components/ContentsRail.svelte'
 import { getPostBySlug, getPostHtml, getPosts } from '@/lib/posts'
-import { formatMonth } from '@/lib/format'
-import { splitCodeBlocks } from '@/lib/code-blocks'
+import { formatMonth } from '@/lib/ui/format'
+import { splitCodeBlocks } from '@/lib/ui/code-blocks'
 
 export async function getStaticPaths() {
   const posts = await getPosts()

@@ -1,27 +1,25 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { PostStatus } from '@/lib/enums'
-import { categories, posts, type PostRow } from '@/db/schema'
-import { capitalize } from '@/lib/format'
-import type { Post } from '@/lib/types'
+import { categories, posts } from '@/db/schema'
+import { capitalize } from '@/lib/ui/format'
+import type { Post, PostWithCategory } from '@/lib/types'
 
 /**
  * The guides the site shows come from the posts table, and only those with the status Done. Notion is only read by the sync (POST /api/sync),
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
 
-type PostWithCategory = { post: PostRow; category: string; categoryNotionId: string | null }
-
 const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Post => ({
   id: row.id,
-  title: row.title,
-  slug: row.slug,
-  createdAt: row.createdAt.toISOString(),
   // Shown with a capital letter whatever the case it has in Notion; the stored value is left as it is
   category: capitalize(category),
   categoryNotionId,
+  title: row.title,
+  slug: row.slug,
   status: row.status,
   publishedAt: row.publishedAt,
+  createdAt: row.createdAt.toISOString(),
   editedAt: row.updatedAt.toISOString()
 })
 

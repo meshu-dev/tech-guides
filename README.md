@@ -65,7 +65,7 @@ Database properties (names are not case sensitive):
 
 ## Deploying to Cloudflare
 
-On Cloudflare the site runs as a Worker that reads its guides from a **D1** database and copies images to an **R2** bucket bound to the Worker. Locally nothing changes: `npm run dev` and `npm run build` use the SQLite file and the R2 S3 API. Setting `DEPLOY_TARGET=cloudflare` (`npm run build:cloudflare`) builds the Cloudflare version instead, with every page rendered on demand, because D1 can only be read from inside the Worker. [astro.config.mjs](astro.config.mjs) swaps the database module (`src/db/d1.ts`) and the image bucket module (`src/lib/bucket-r2.ts`) for the Cloudflare ones, and [cloudflare.config.ts](cloudflare.config.ts) declares the bindings.
+On Cloudflare the site runs as a Worker that reads its guides from a **D1** database and copies images to an **R2** bucket bound to the Worker. Locally nothing changes: `npm run dev` and `npm run build` use the SQLite file and the R2 S3 API. Setting `DEPLOY_TARGET=cloudflare` (`npm run build:cloudflare`) builds the Cloudflare version instead, with every page rendered on demand, because D1 can only be read from inside the Worker. [astro.config.mjs](astro.config.mjs) swaps the database module (`src/db/d1.ts`) and the image bucket module (`src/lib/storage/bucket-r2.ts`) for the Cloudflare ones, and [cloudflare.config.ts](cloudflare.config.ts) declares the bindings.
 
 Pushing a version tag (`git tag v0.2.0 && git push origin v0.2.0`), or running **Deploy** by hand from the Actions tab, runs `.github/workflows/deploy.yml`: it checks that CI passed for that commit, applies the Drizzle migrations in `drizzle/` to D1, builds and deploys.
 

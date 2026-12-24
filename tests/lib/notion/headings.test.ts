@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { structureHeadings } from '@/lib/headings'
+import { structureHeadings } from '@/lib/notion/headings'
 
 const marker = '<!--contents-->'
 

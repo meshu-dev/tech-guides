@@ -17,9 +17,9 @@ vi.mock('@/lib/notion', () => ({
   getPostMarkdown: mocks.getPostMarkdown,
   markdownToHtml: (markdown: string) => `<p>${markdown}</p>`
 }))
-vi.mock('@/lib/images', () => ({ imageStore: mocks.imageStore }))
+vi.mock('@/lib/storage/images', () => ({ imageStore: mocks.imageStore }))
 
-const { isSyncing, syncPosts } = await import('@/lib/sync')
+const { isSyncing, syncPosts } = await import('@/lib/notion/sync')
 
 const page = (id: string, overrides: Partial<Post> = {}): Post => ({
   id,

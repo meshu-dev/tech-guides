@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The file is written with Svelte runes; outside Svelte $state just holds the object
 vi.stubGlobal('$state', <T>(value: T) => value)
-const { filter, matches, highlight, syncWithAddress } = await import('@/lib/filter.svelte')
+const { filter, matches, highlight, syncWithAddress } = await import('@/lib/ui/filter.svelte')
 
 beforeEach(() => {
   filter.q = ''

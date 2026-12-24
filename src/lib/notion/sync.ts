@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { batch, db, type Statement } from '@/db'
 import { addCategory, categoryId } from '@/db/categories'
 import { posts } from '@/db/schema'
-import { imageStore, type ImageSummary } from '@/lib/images'
+import { imageStore, type ImageSummary } from '@/lib/storage/images'
 import { fetchPosts, getPostMarkdown, markdownToHtml } from '@/lib/notion'
 
 export type SyncResult = {

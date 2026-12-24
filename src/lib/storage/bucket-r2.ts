@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import type { Bucket } from '@/lib/bucket'
+import type { Bucket } from '@/lib/storage/bucket'
 
 /**
  * The image bucket when the site is deployed to a Cloudflare Worker: the R2 bucket bound to the Worker as BUCKET
