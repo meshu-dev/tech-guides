@@ -57,7 +57,7 @@ Database properties (names are not case sensitive):
 | --- | --- | --- |
 | Name (any title property) | Title | Post title |
 | Published | Checkbox | Only ticked posts are built |
-| URL | URL or text | Optional; the guide's address, defaults to the title as a slug |
+| URL | URL or text | Optional; the guide's address, defaults to the title as a slug. If two pages ask for one address, the guide already there (or the oldest page) keeps it and the sync lists the other under `slugClashes` |
 | Status | Status or select | Optional; stored as the guide's status |
 | Date | Date | Optional; becomes the guide's published date |
 
@@ -85,4 +85,4 @@ One-time setup:
 
 To try the Cloudflare build on your own machine, put `NOTION_TOKEN` and `WEBHOOK_SECRET` in a `.dev.vars` file, set `DEPLOY_TARGET=cloudflare`, `D1_DATABASE_ID` (any UUID) and the variables above, then run `npx cf d1 migrations apply "$D1_DATABASE_ID" --local --dir drizzle`, `npm run build:cloudflare` and `npx astro preview`.
 
-Limits to know about: a Worker allows a limited number of outgoing requests per call (50 on the free plan, 1000 on the paid one). The first sync makes one Notion request and a few image requests per guide, so a large database may need the paid plan or several calls; later syncs only fetch changed guides.
+Limits to know about: a Worker allows a limited number of outgoing requests per call (50 on the free plan, 1000 on the paid one). The first sync makes one Notion request and a few image requests per guide, so a large database may need the paid plan or several calls; later syncs only fetch changed guides. A sync saves guides a few at a time, so one that is cut short is continued by calling it again.

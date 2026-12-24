@@ -364,4 +364,90 @@ describe('syncPosts', () => {
     expect(isSyncing()).toBe(false)
     expect(result.created).toBe(1)
   })
+
+  it('saves the guides it has fetched when a later one fails', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue(Array.from({ length: 5 }, (_, i) => page(`p${i}`)))
+    mocks.getPostMarkdown.mockImplementation(async (id: string) => {
+      if (id === 'p4') throw new Error('Too many requests')
+      return `markdown of ${id}`
+    })
+
+    // Act
+    const result = syncPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow('Too many requests')
+    expect(
+      stored()
+        .map((row) => row.notionPageId)
+        .sort()
+    ).toEqual(['p0', 'p1', 'p2'])
+  })
+
+  it('leaves out a new page whose address an older one has, and reports it', async () => {
+    // Arrange
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.fetchPosts.mockResolvedValue([
+      page('b', { slug: 'same', createdAt: '2026-02-01T00:00:00.000Z' }),
+      page('a', { slug: 'same' }),
+      page('c')
+    ])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result).toMatchObject({ total: 3, created: 2, unchanged: 0 })
+    expect(result.slugClashes).toEqual([{ title: 'Guide b', slug: 'same', keptSlug: null }])
+    expect(
+      stored()
+        .map((row) => row.notionPageId)
+        .sort()
+    ).toEqual(['a', 'c'])
+  })
+
+  it('keeps a stored guide at its old address when it asks for a taken one', async () => {
+    // Arrange
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([
+      page('a'),
+      page('b', { slug: 'guide-a', title: 'Edited', editedAt: '2026-03-03T00:00:00.000Z' }),
+      page('c', { slug: 'guide-b' })
+    ])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result.slugClashes).toEqual([
+      { title: 'Edited', slug: 'guide-a', keptSlug: 'guide-b' },
+      { title: 'Guide c', slug: 'guide-b', keptSlug: null }
+    ])
+    expect(stored().find((row) => row.notionPageId === 'b')).toMatchObject({ slug: 'guide-b', title: 'Edited' })
+  })
+
+  it.each([
+    ['edited', '2026-03-03T00:00:00.000Z'],
+    ['unchanged', '2026-02-02T00:00:00.000Z']
+  ])('lets two %s guides swap addresses', async (_, editedAt) => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('a'), page('b')])
+    await syncPosts()
+    mocks.fetchPosts.mockResolvedValue([page('a', { slug: 'guide-b', editedAt }), page('b', { slug: 'guide-a', editedAt })])
+
+    // Act
+    const result = await syncPosts()
+
+    // Assert
+    expect(result.slugClashes).toEqual([])
+    expect(new Map(stored().map((row) => [row.notionPageId, row.slug]))).toEqual(
+      new Map([
+        ['a', 'guide-b'],
+        ['b', 'guide-a']
+      ])
+    )
+  })
 })

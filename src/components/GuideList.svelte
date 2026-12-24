@@ -38,6 +38,8 @@
   {/each}
 </div>
 
-{#if shown.length === 0}
+{#if guides.length === 0}
+  <p class="py-8 text-muted">There are no guides yet.</p>
+{:else if shown.length === 0}
   <p class="py-8 text-muted">No guide matches that search. Clear it or pick another category.</p>
 {/if}

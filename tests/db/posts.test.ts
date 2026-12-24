@@ -28,15 +28,15 @@ beforeEach(() => {
 })
 
 describe('getPosts', () => {
-  it('explains how to fill an empty database', async () => {
+  it('returns no guides for an empty database', async () => {
     // Arrange
     // (the table is empty)
 
     // Act
-    const result = getPosts()
+    const result = await getPosts()
 
     // Assert
-    await expect(result).rejects.toThrow(/no finished guides in the database yet.*POST <site>\/api\/sync/)
+    expect(result).toEqual([])
   })
 
   it('only returns guides that are Done', async () => {
@@ -62,7 +62,7 @@ describe('getPosts', () => {
     const result = getPosts()
 
     // Assert
-    await expect(result).rejects.toThrow(/no finished guides/)
+    await expect(result).resolves.toEqual([])
   })
 
   it('returns guides newest first, then by title in reverse', async () => {
@@ -213,6 +213,7 @@ describe('getStoredPosts', () => {
     expect([...stored.keys()].sort()).toEqual(['notion-a', 'notion-b'])
     expect(stored.get('notion-a')).toEqual({
       notionPageId: 'notion-a',
+      slug: 'guide-a',
       markdown: '# Hi',
       html: '<h2>Hi</h2>',
       updatedAt: new Date('2026-01-02T00:00:00.000Z')

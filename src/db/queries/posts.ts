@@ -23,9 +23,7 @@ const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Po
   editedAt: row.updatedAt.toISOString()
 })
 
-const syncHint = 'Fill it from Notion first: curl -X POST <site>/api/sync -H "Authorization: Bearer $WEBHOOK_SECRET"'
-
-/** Every guide, newest first */
+/** Every guide, newest first. Empty until a sync has stored one with the status Done. */
 export async function getPosts(): Promise<Post[]> {
   const rows = await db
     .select({ post: posts, category: categories.name, categoryNotionId: categories.notionId })
@@ -33,9 +31,6 @@ export async function getPosts(): Promise<Post[]> {
     .innerJoin(categories, eq(posts.categoryId, categories.id))
     .where(eq(posts.status, PostStatus.Done))
     .orderBy(desc(posts.createdAt), desc(posts.title))
-  if (rows.length === 0)
-    throw new Error(`There are no finished guides in the database yet (only guides with the status Done are shown). ${syncHint}`)
-
   return rows.map(toPost)
 }
 
@@ -62,7 +57,13 @@ export type PostWrite = Omit<NewPostRow, 'categoryId'> & { categoryId: SQL<strin
 /** What the sync compares with Notion, for every stored post, by the Notion page it came from */
 export async function getStoredPosts() {
   const rows = await db
-    .select({ notionPageId: posts.notionPageId, markdown: posts.markdown, html: posts.html, updatedAt: posts.updatedAt })
+    .select({
+      notionPageId: posts.notionPageId,
+      slug: posts.slug,
+      markdown: posts.markdown,
+      html: posts.html,
+      updatedAt: posts.updatedAt
+    })
     .from(posts)
   return new Map(rows.map((row) => [row.notionPageId, row]))
 }
@@ -78,6 +79,10 @@ export function deletePostsByNotionPageIds(notionPageIds: string[]): Statement[]
   }
   return statements
 }
+
+/** The statement that changes a stored post's address, and nothing else */
+export const setSlug = (notionPageId: string, slug: string): Statement =>
+  db.update(posts).set({ slug }).where(eq(posts.notionPageId, notionPageId))
 
 /** The statement that stores a post, or updates the one already stored for the same Notion page */
 export const upsertPost = (post: PostWrite): Statement =>

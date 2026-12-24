@@ -1,9 +1,11 @@
 import { batch, type Statement } from '@/db'
 import { categoryId, upsertCategories } from '@/db/queries/categories'
-import { deletePostsByNotionPageIds, getStoredPosts, upsertPost } from '@/db/queries/posts'
+import { deletePostsByNotionPageIds, getStoredPosts, setSlug, upsertPost, type PostWrite } from '@/db/queries/posts'
 import { imageStore, type ImageSummary } from '@/lib/storage/images'
+import type { Post } from '@/lib/types'
 import { getPageMarkdown, markdownToHtml } from '@/lib/notion/client'
 import { fetchPosts } from '@/lib/notion/guides'
+import { assignSlugs, type SlugClash } from '@/lib/notion/slugs'
 
 export type SyncResult = {
   /** Pages in the Notion database */
@@ -18,6 +20,8 @@ export type SyncResult = {
   contentFetched: number
   /** Images in the guides, copied to the R2 bucket */
   images: ImageSummary
+  /** Pages that asked for an address another guide has */
+  slugClashes: SlugClash[]
   seconds: number
 }
 
@@ -41,9 +45,14 @@ async function run(): Promise<SyncResult> {
 
   const stored = await getStoredPosts()
 
+  const { slugs, clashes } = assignSlugs(pages, stored)
+  for (const clash of clashes) console.warn(`[sync] "${clash.title}" asks for the address "${clash.slug}", which another guide has`)
+  // A new page with no address to itself is left out until its URL is changed in Notion
+  const writable = pages.filter((page) => slugs.has(page.id))
+
   // Guides are matched by the Notion page they came from (notion_page_id); each gets its own UUID as `id` when first stored
   // Only pages that are new or were edited since the last sync need their content fetched again
-  const changed = pages.filter((page) => {
+  const changed = writable.filter((page) => {
     const existing = stored.get(page.id)
     return (
       !existing ||
@@ -55,56 +64,64 @@ async function run(): Promise<SyncResult> {
     )
   })
 
-  const summary: ImageSummary = { uploaded: 0, reused: 0, failed: 0 }
-  const content = new Map<string, { markdown: string; html: string }>()
-  for (let i = 0; i < changed.length; i += CONCURRENCY) {
-    await Promise.all(
-      changed.slice(i, i + CONCURRENCY).map(async (page) => {
-        const stored = await images.store(await getPageMarkdown(page.id))
-        for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
-        content.set(page.id, { markdown: stored.markdown, html: markdownToHtml(stored.markdown) })
-      })
-    )
-  }
-
-  const writes: Statement[] = []
+  const toRow = (page: Post, content?: { markdown: string; html: string }): PostWrite => ({
+    title: page.title,
+    slug: slugs.get(page.id)!,
+    categoryId: categoryId(page.category),
+    status: page.status,
+    publishedAt: page.publishedAt,
+    notionPageId: page.id,
+    markdown: content?.markdown ?? stored.get(page.id)?.markdown ?? null,
+    html: content?.html ?? stored.get(page.id)?.html ?? null,
+    createdAt: new Date(page.createdAt),
+    updatedAt: new Date(page.editedAt)
+  })
 
   // A Notion database with no pages is more likely a failed request than an emptied blog, so keep what is stored
   const inNotion = new Set(pages.map((page) => page.id))
   const gone = pages.length > 0 ? [...stored.keys()].filter((id) => !inNotion.has(id)) : []
-  writes.push(...deletePostsByNotionPageIds(gone))
+
+  // First everything that needs no content from Notion, so it is saved even if fetching the content fails
+  const writes: Statement[] = deletePostsByNotionPageIds(gone)
 
   // A category has to exist before the guides that use it
   const categoryNotionIds = new Map<string, string | null>()
-  for (const page of pages) categoryNotionIds.set(page.category, categoryNotionIds.get(page.category) ?? page.categoryNotionId)
+  for (const page of writable) categoryNotionIds.set(page.category, categoryNotionIds.get(page.category) ?? page.categoryNotionId)
   writes.push(...upsertCategories(categoryNotionIds))
 
-  for (const page of pages) {
-    const row = {
-      title: page.title,
-      slug: page.slug,
-      categoryId: categoryId(page.category),
-      status: page.status,
-      publishedAt: page.publishedAt,
-      notionPageId: page.id,
-      markdown: content.get(page.id)?.markdown ?? stored.get(page.id)?.markdown ?? null,
-      html: content.get(page.id)?.html ?? stored.get(page.id)?.html ?? null,
-      createdAt: new Date(page.createdAt),
-      updatedAt: new Date(page.editedAt)
-    }
-    writes.push(upsertPost(row))
-  }
+  // Guides can swap addresses, so each one that moves is parked at a unique placeholder before any takes its new address
+  const moved = writable.filter((page) => stored.has(page.id) && stored.get(page.id)!.slug !== slugs.get(page.id))
+  writes.push(...moved.map((page) => setSlug(page.id, page.id)))
+  writes.push(...moved.map((page) => setSlug(page.id, slugs.get(page.id)!)))
+
+  const changedIds = new Set(changed.map((page) => page.id))
+  writes.push(...writable.filter((page) => !changedIds.has(page.id)).map((page) => upsertPost(toRow(page))))
   await batch(writes)
+
+  // Then the new and edited guides, saved a few at a time. A sync that is cut short keeps what it saved, and the next
+  // one carries on from there.
+  const summary: ImageSummary = { uploaded: 0, reused: 0, failed: 0 }
+  for (let i = 0; i < changed.length; i += CONCURRENCY) {
+    const rows = await Promise.all(
+      changed.slice(i, i + CONCURRENCY).map(async (page) => {
+        const stored = await images.store(await getPageMarkdown(page.id))
+        for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
+        return toRow(page, { markdown: stored.markdown, html: markdownToHtml(stored.markdown) })
+      })
+    )
+    await batch(rows.map(upsertPost))
+  }
 
   const created = changed.filter((page) => !stored.has(page.id)).length
   return {
     total: pages.length,
     created,
     updated: changed.length - created,
-    unchanged: pages.length - changed.length,
+    unchanged: writable.length - changed.length,
     removed: gone.length,
     contentFetched: changed.length,
     images: summary,
+    slugClashes: clashes,
     seconds: Math.round((Date.now() - started) / 100) / 10
   }
 }
