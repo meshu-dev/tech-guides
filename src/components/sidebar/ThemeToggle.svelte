@@ -33,7 +33,7 @@
   aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
   aria-pressed={dark}
   onclick={toggle}
-  class="group grid size-9 cursor-pointer place-items-center rounded-lg border border-rule bg-panel text-ink hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+  class="group grid size-9 pointer-coarse:size-11 cursor-pointer place-items-center rounded-lg border border-rule bg-panel text-ink hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 >
   <!-- Moon in light mode (switches to dark), sun in dark mode (switches to light) -->
   <svg class="size-[18px] group-aria-pressed:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
