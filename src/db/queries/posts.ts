@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, lte, sql, type SQL } from 'drizzle-orm'
 import { db, type Statement } from '@/db'
 import { PostStatus } from '@/lib/enums'
 import { categories, posts, type NewPostRow } from '@/db/schema'
@@ -6,7 +6,7 @@ import { capitalize } from '@/lib/ui/format'
 import type { Post, PostWithCategory } from '@/lib/types'
 
 /**
- * The guides the site shows come from the posts table, and only those with the status Done. Notion is only read by the sync (POST /api/sync),
+ * The guides the site shows come from the posts table, and only those that are Done and not dated in the future. Notion is only read by the sync (POST /api/sync),
  * which also moves each guide's images to R2, so a page never has to wait for Notion or carry a link that expires.
  */
 
@@ -15,6 +15,9 @@ const { markdown: _markdown, html: _html, ...postColumns } = getTableColumns(pos
 
 // The day shown on a guide, which lists are ordered by: published, or else created in Notion
 const shownDate = sql`coalesce(substr(${posts.publishedAt}, 1, 10), date(${posts.createdAt} / 1000, 'unixepoch'))`
+
+// Finished, and dated today (UTC) or earlier. Worked out on every call, so a scheduled guide appears once its day comes.
+const isPublic = () => and(eq(posts.status, PostStatus.Done), lte(shownDate, new Date().toISOString().slice(0, 10)))
 
 const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Post => ({
   id: row.id,
@@ -29,24 +32,24 @@ const toPost = ({ post: row, category, categoryNotionId }: PostWithCategory): Po
   editedAt: row.updatedAt.toISOString()
 })
 
-/** Every guide, newest first. Empty until a sync has stored one with the status Done. */
+/** Every guide visitors can see, newest first. Empty until a sync has stored one that is Done and not dated in the future. */
 export async function getPosts(): Promise<Post[]> {
   const rows = await db
     .select({ post: postColumns, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
-    .where(eq(posts.status, PostStatus.Done))
+    .where(isPublic())
     .orderBy(desc(shownDate), desc(posts.title))
   return rows.map(toPost)
 }
 
-/** The guide at an address, or undefined when there is none */
+/** The guide at an address, or undefined when there is none visitors can see */
 export async function getPostBySlug(slug: string): Promise<Post | undefined> {
   const [row] = await db
     .select({ post: postColumns, category: categories.name, categoryNotionId: categories.notionId })
     .from(posts)
     .innerJoin(categories, eq(posts.categoryId, categories.id))
-    .where(and(eq(posts.slug, slug), eq(posts.status, PostStatus.Done)))
+    .where(and(eq(posts.slug, slug), isPublic()))
   return row && toPost(row)
 }
 
