@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { db } from '@/db'
 import { categories, posts } from '@/db/schema'
 import { batch } from '@/db'
@@ -22,9 +22,15 @@ const row = (id: string, overrides: Partial<typeof posts.$inferInsert> = {}): ty
 })
 
 beforeEach(() => {
+  // Only the clock is faked, so what counts as a future date never changes
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-01T12:00:00.000Z') })
   db.delete(posts).run()
   db.delete(categories).run()
   db.insert(categories).values({ id: 'cat-dev', notionId: 'n-dev', name: 'Dev' }).run()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('getPosts', () => {
@@ -50,6 +56,39 @@ describe('getPosts', () => {
 
     // Assert
     expect(result.map((post) => post.id)).toEqual(['Done'])
+  })
+
+  it('leaves out guides with a published date in the future', async () => {
+    // Arrange
+    db.insert(posts)
+      .values([
+        row('past', { publishedAt: '2026-06-30' }),
+        row('today', { publishedAt: '2026-07-01' }),
+        row('today-later', { publishedAt: '2026-07-01T18:00:00.000+00:00' }),
+        row('tomorrow', { publishedAt: '2026-07-02' }),
+        row('undated', { publishedAt: null })
+      ])
+      .run()
+
+    // Act
+    const result = await getPosts()
+
+    // Assert
+    expect(result.map((post) => post.id).sort()).toEqual(['past', 'today', 'today-later', 'undated'])
+  })
+
+  it('shows a scheduled guide once its day comes', async () => {
+    // Arrange
+    db.insert(posts)
+      .values(row('tomorrow', { publishedAt: '2026-07-02' }))
+      .run()
+    vi.setSystemTime(new Date('2026-07-02T00:00:00.000Z'))
+
+    // Act
+    const result = await getPosts()
+
+    // Assert
+    expect(result.map((post) => post.id)).toEqual(['tomorrow'])
   })
 
   it('says no guides are finished when every guide is still being written', async () => {
@@ -139,6 +178,19 @@ describe('getPostBySlug', () => {
     // Arrange
     db.insert(posts)
       .values(row('a', { status: 'In progress' }))
+      .run()
+
+    // Act
+    const post = await getPostBySlug('guide-a')
+
+    // Assert
+    expect(post).toBeUndefined()
+  })
+
+  it('returns nothing for a guide with a published date in the future', async () => {
+    // Arrange
+    db.insert(posts)
+      .values(row('a', { publishedAt: '2026-07-02' }))
       .run()
 
     // Act
