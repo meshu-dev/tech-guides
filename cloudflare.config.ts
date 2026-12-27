@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, triggers } from 'cf/config'
 
 // Used only when the site is built for Cloudflare (DEPLOY_TARGET=cloudflare, see astro.config.mjs and the README).
 // Settings that are not secret are given at deploy time (see .github/workflows/deploy.yml).
@@ -16,12 +16,14 @@ const secrets = (...names: string[]) =>
 export default defineConfig({
   worker: {
     name: 'tech-guides',
-    entrypoint: '@astrojs/cloudflare/entrypoints/server',
+    entrypoint: './src/worker.ts',
     compatibilityDate: '2026-11-23',
     // The Notion client, the image copy and the sync use Node's APIs
     compatibilityFlags: ['nodejs_compat'],
     assets: { notFoundHandling: '404-page' },
     observability: { enabled: true },
+    // Copies the Notion database into D1 once a day, at 07:00 UTC (see src/worker.ts)
+    triggers: [triggers.scheduled({ schedule: '0 7 * * *' })],
     env: {
       ASSETS: bindings.assets(),
       // The guides live here, in the posts table (see src/db/d1.ts). Created once with `cf d1 create tech-guides`.

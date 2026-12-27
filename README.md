@@ -72,6 +72,8 @@ curl -X POST "http://localhost:4322/api/sync?wait=true" -H "Authorization: Beare
 
 Without `?wait=true` it answers straight away and syncs in the background. A sync fetches only new and edited pages. The site built by `npm run build` is static, so build it again after a sync to see the changes; the dev server and the Cloudflare site show them straight away.
 
+On Cloudflare the sync also runs by itself once a day, at 07:00 UTC, from a [Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/) set in [cloudflare.config.ts](cloudflare.config.ts). Call the webhook to see a change sooner.
+
 ## Deploying to Cloudflare
 
 On Cloudflare the site runs as a Worker that reads its guides from a **D1** database and copies images to an **R2** bucket bound to the Worker. Locally nothing changes: `npm run dev` and `npm run build` use the SQLite file and the R2 S3 API. Setting `DEPLOY_TARGET=cloudflare` (`npm run build:cloudflare`) builds the Cloudflare version instead, with every page rendered on demand, because D1 can only be read from inside the Worker. [astro.config.mjs](astro.config.mjs) swaps the database module (`src/db/d1.ts`) and the image bucket module (`src/lib/storage/bucket-r2.ts`) for the Cloudflare ones, and [cloudflare.config.ts](cloudflare.config.ts) declares the bindings.
