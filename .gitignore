@@ -1,5 +1,6 @@
 # build output
 dist/
+dist-e2e/
 # generated types
 .astro/
 
@@ -29,6 +30,10 @@ data/
 
 # test coverage
 coverage/
+
+# Playwright output
+test-results/
+playwright-report/
 
 # Cloudflare build output and generated types
 .cloudflare/

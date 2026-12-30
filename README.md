@@ -26,10 +26,13 @@ Restart the dev server after changing `.env`.
 | `npm run build:cloudflare` | Build the Cloudflare Worker |
 | `npm run check` | Lint, type check and format check |
 | `npm test`, `npm run test:coverage` | Unit tests |
+| `npm run test:e2e` | Browser tests (Playwright) |
 | `npm run db:generate` | Make a migration from a schema change |
 | `npm run db:migrate` | Apply migrations to the local database |
 | `npm run db:seed` | Add the sample guides |
 | `npm run db:studio` | Browse the database |
+
+The browser tests in `e2e/` build the site from the sample guides in their own database (`data/e2e.db`). Run `npx playwright install chromium` once first.
 
 ## Project layout
 
