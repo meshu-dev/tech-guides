@@ -1,3 +1,6 @@
+[![CI](https://github.com/meshu-dev/tech-guides/actions/workflows/ci.yml/badge.svg)](https://github.com/meshu-dev/tech-guides/actions)&nbsp;&nbsp;
+[![Deploy](https://github.com/meshu-dev/tech-guides/actions/workflows/deploy.yml/badge.svg)](https://github.com/meshu-dev/tech-guides/actions)
+
 # Tech Guides
 
 Setup guides for machines, servers and tools, written in Notion and published with Astro. A sync copies the Notion database into SQLite (or Cloudflare D1) and copies each guide's images to R2. The pages are built from the database, never from Notion directly.
