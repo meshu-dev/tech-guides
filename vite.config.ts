@@ -10,7 +10,7 @@ export default defineConfig({
     singleQuote: true,
     trailingComma: 'none',
     printWidth: 140,
-    ignorePatterns: ['drizzle/meta/**', 'README.md', '.lerd.yaml', 'dist/**', '.astro/**']
+    ignorePatterns: ['drizzle/meta/**', 'README.md', '.lerd.yaml', 'dist/**', 'dist-e2e/**', '.astro/**']
   },
   test: {
     include: ['tests/**/*.test.ts'],
