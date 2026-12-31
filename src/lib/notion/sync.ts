@@ -1,6 +1,7 @@
 import { batch, type Statement } from '@/db'
 import { categoryId, upsertCategories } from '@/db/queries/categories'
 import { deletePostsByNotionPageIds, getStoredPosts, setSlug, upsertPost, type PostWrite } from '@/db/queries/posts'
+import { purgePages } from '@/lib/cache/purge'
 import { imageStore, type ImageSummary } from '@/lib/storage/images'
 import type { Post } from '@/lib/types'
 import { getPageMarkdown, markdownToHtml } from '@/lib/notion/client'
@@ -99,20 +100,26 @@ async function run(): Promise<SyncResult> {
   writes.push(
     ...writable.filter((page) => !changedIds.has(page.id)).map((page) => upsertPost(toRow(page, stored.get(page.id)?.markdown ?? null)))
   )
-  await batch(writes)
-
-  // Then the new and edited guides, saved a few at a time. A sync that is cut short keeps what it saved, and the next
-  // one carries on from there.
   const summary: ImageSummary = { uploaded: 0, reused: 0, failed: 0 }
-  for (let i = 0; i < changed.length; i += CONCURRENCY) {
-    const rows = await Promise.all(
-      changed.slice(i, i + CONCURRENCY).map(async (page) => {
-        const stored = await images.store(await getPageMarkdown(page.id))
-        for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
-        return toRow(page, stored.markdown)
-      })
-    )
-    await batch(rows.map(upsertPost))
+  try {
+    await batch(writes)
+
+    // Then the new and edited guides, saved a few at a time. A sync that is cut short keeps what it saved, and the next
+    // one carries on from there.
+    for (let i = 0; i < changed.length; i += CONCURRENCY) {
+      const rows = await Promise.all(
+        changed.slice(i, i + CONCURRENCY).map(async (page) => {
+          const stored = await images.store(await getPageMarkdown(page.id))
+          for (const key of Object.keys(summary) as (keyof ImageSummary)[]) summary[key] += stored.summary[key]
+          return toRow(page, stored.markdown)
+        })
+      )
+      await batch(rows.map(upsertPost))
+    }
+  } finally {
+    // Also when nothing changed, so another sync can clear pages an earlier one could not. Also after a failure, which
+    // may have saved some guides.
+    await purgePages()
   }
 
   const created = changed.filter((page) => !stored.has(page.id)).length

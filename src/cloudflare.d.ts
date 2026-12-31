@@ -1,5 +1,10 @@
 // What the Worker is given by cloudflare.config.ts. Only the parts of `env` the site reads are typed here.
 declare module 'cloudflare:workers' {
+  /** The Worker's own cache of its responses (Workers Cache) */
+  export const cache: {
+    purge(options: { tags: string[] }): Promise<{ success: boolean; errors: { message: string }[] }>
+  }
+
   export const env: {
     /** The D1 database holding the posts table */
     DB: import('drizzle-orm/d1').AnyD1Database

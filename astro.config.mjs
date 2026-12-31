@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
+import { cacheCloudflare } from '@astrojs/cloudflare/cache'
 import node from '@astrojs/node'
 import svelte from '@astrojs/svelte'
 import tailwindcss from '@tailwindcss/vite'
@@ -30,15 +31,19 @@ export default defineConfig({
   // The site has no image processing and no sessions, so the adapter is not given the Images and KV bindings it would add
   adapter: onCloudflare ? cloudflare({ imageService: 'passthrough' }) : node({ mode: 'standalone' }),
   session: onCloudflare ? false : undefined,
+  // Caches the list and guide pages on Cloudflare until the next sync (see src/lib/cache)
+  cache: onCloudflare ? { provider: cacheCloudflare() } : undefined,
   integrations: [svelte()],
 
   vite: {
     plugins: [tailwindcss()],
     resolve: {
       // The one place that decides which database and image bucket the site talks to: the local SQLite file and the S3
-      // API, or the Worker's own D1 database and R2 bucket (see src/db/index.ts and src/lib/storage/images.ts)
+      // API, or the Worker's own D1 database and R2 bucket (see src/db/index.ts and src/lib/storage/images.ts). Only the
+      // Worker has cached pages to clear.
       alias: onCloudflare
         ? {
+            '@/lib/cache/purge': fileURLToPath(new URL('./src/lib/cache/purge-cloudflare.ts', import.meta.url)),
             '@/db/driver': fileURLToPath(new URL('./src/db/d1.ts', import.meta.url)),
             '@/lib/storage/bucket': fileURLToPath(new URL('./src/lib/storage/bucket-r2.ts', import.meta.url))
           }

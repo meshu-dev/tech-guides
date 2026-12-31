@@ -44,6 +44,7 @@ The browser tests in `e2e/` build the site from the sample guides in their own d
 | `src/pages/` | The pages and the sync webhook (`api/sync.ts`) |
 | `src/components/`, `src/layouts/` | Astro and Svelte components |
 | `src/db/` | Schema, queries, database drivers and seed data |
+| `src/lib/cache/` | Caching the pages on Cloudflare and clearing them |
 | `src/lib/notion/` | Reading from Notion and syncing it |
 | `src/lib/storage/` | Copying images to R2 |
 | `src/lib/ui/` | Helpers used by the pages |
@@ -79,6 +80,12 @@ curl -X POST "http://localhost:4322/api/sync?wait=true" -H "Authorization: Beare
 Without `?wait=true` it answers straight away and syncs in the background. A sync fetches only new and edited pages. The site built by `npm run build` is static, so build it again after a sync to see the changes; the dev server and the Cloudflare site show them straight away.
 
 On Cloudflare the sync also runs by itself once a day, at 07:00 UTC, from a [Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/) set in [cloudflare.config.ts](cloudflare.config.ts). Call the webhook to see a change sooner.
+
+## Caching
+
+On Cloudflare the list and guide pages are kept in [Workers Cache](https://developers.cloudflare.com/workers/cache/). Pages are kept until a sync clears them (a year at most). Every sync, from the webhook or the daily Cron Trigger, does that, so new and edited guides show as soon as it has run. A guide dated in the future appears with the first sync on or after its day (UTC). A deploy starts with an empty cache. "Not found" pages are never cached.
+
+A change made to the D1 database by hand shows after the next sync. The dev server and the Node build cache nothing.
 
 ## Deploying to Cloudflare
 

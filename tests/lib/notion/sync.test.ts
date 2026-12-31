@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   getPostMarkdown: vi.fn(),
   imageStore: vi.fn(),
   hasUnstoredImages: vi.fn(),
-  store: vi.fn()
+  store: vi.fn(),
+  purgePages: vi.fn()
 }))
 
 vi.mock('@/lib/notion/posts', () => ({ fetchPosts: mocks.fetchPosts }))
@@ -18,6 +19,7 @@ vi.mock('@/lib/notion/client', () => ({
   markdownToHtml: (markdown: string) => `<p>${markdown}</p>`
 }))
 vi.mock('@/lib/storage/images', () => ({ imageStore: mocks.imageStore }))
+vi.mock('@/lib/cache/purge', () => ({ purgePages: mocks.purgePages }))
 
 const { isSyncing, syncPosts } = await import('@/lib/notion/sync')
 
@@ -46,6 +48,7 @@ beforeEach(() => {
     markdown: `${markdown} (images stored)`,
     summary: { uploaded: 1, reused: 2, failed: 0 }
   }))
+  mocks.purgePages.mockReset().mockResolvedValue(undefined)
   mocks.imageStore.mockReset().mockReturnValue({ hasUnstoredImages: mocks.hasUnstoredImages, store: mocks.store })
 })
 
@@ -490,5 +493,73 @@ describe('syncPosts', () => {
         .map((row) => row.notionPageId)
         .sort()
     ).toEqual(['a', 'b'])
+  })
+})
+
+describe('syncPosts and the cached pages', () => {
+  it('clears them once a new guide has been stored', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('one')])
+    let storedWhenCleared = 0
+    mocks.purgePages.mockImplementation(async () => {
+      storedWhenCleared = stored().length
+    })
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    expect(mocks.purgePages).toHaveBeenCalledOnce()
+    expect(storedWhenCleared).toBe(1)
+  })
+
+  it('clears them when a guide has been edited', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('one')])
+    await syncPosts()
+    mocks.purgePages.mockClear()
+    mocks.fetchPosts.mockResolvedValue([page('one', { title: 'New title', editedAt: '2026-03-03T00:00:00.000Z' })])
+
+    // Act
+    await syncPosts()
+
+    // Assert
+    expect(mocks.purgePages).toHaveBeenCalledOnce()
+  })
+
+  it('clears them when the sync fails part way', async () => {
+    // Arrange
+    mocks.fetchPosts.mockResolvedValue([page('one')])
+    mocks.getPostMarkdown.mockRejectedValue(new Error('Notion is down'))
+
+    // Act
+    const result = syncPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow('Notion is down')
+    expect(mocks.purgePages).toHaveBeenCalledOnce()
+  })
+
+  it('leaves them alone when Notion could not be read', async () => {
+    // Arrange
+    mocks.fetchPosts.mockRejectedValue(new Error('Notion is down'))
+
+    // Act
+    const result = syncPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow('Notion is down')
+    expect(mocks.purgePages).not.toHaveBeenCalled()
+  })
+
+  it('fails the sync when they cannot be cleared', async () => {
+    // Arrange
+    mocks.purgePages.mockRejectedValue(new Error('purge refused'))
+
+    // Act
+    const result = syncPosts()
+
+    // Assert
+    await expect(result).rejects.toThrow('purge refused')
   })
 })
